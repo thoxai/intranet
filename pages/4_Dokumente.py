@@ -215,25 +215,9 @@ def main() -> None:
     if flash_err:
         st.error(flash_err)
 
-    count_by_ext = defaultdict(int)
-    for r in records:
-        count_by_ext[str(r.get("ext", "")).lower()] += 1
-    used_cats = len({r.get("kategorie") for r in records if r.get("kategorie")})
-
-    pills = [
-        ("Gesamt", len(records)),
-        ("PDF", count_by_ext[".pdf"]),
-        ("MD", count_by_ext[".md"]),
-        ("DOCX", count_by_ext[".docx"]),
-        ("XLSX", count_by_ext[".xlsx"]),
-        ("PPTX", count_by_ext[".pptx"]),
-        ("ZIP", count_by_ext[".zip"]),
-        ("Kategorien", used_cats),
-    ]
     render_header(
         "Dokumente",
         "Dateien nach Kategorien ablegen (PDF, MD, DOCX, XLSX, PPTX, ZIP) – Klick auf den Titel lädt das Dokument herunter",
-        pills=pills,
     )
 
     # Upload direkt auf der Seite
