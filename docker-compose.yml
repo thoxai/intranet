@@ -22,6 +22,7 @@ services:
       - MARIADB_PASSWORD=${MARIADB_PASSWORD:-}
     volumes:
       - ./data:/app/data
+      - ./dokumente:/app/dokumente
 
   # Optional: starten mit  docker compose --profile postgres up -d
   postgres:

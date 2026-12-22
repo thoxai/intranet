@@ -3,6 +3,8 @@ data/*.csv
 data/*.json
 data/*.xlsx
 data/*.xls
+dokumente/*
+!dokumente/.gitkeep
 domains_data.csv
 domains_ip_cache.json
 tech_scan_results.json

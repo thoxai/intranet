@@ -9,9 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.config import DATA_DIR
+from src.config import BASE_DIR
 
-DOKUMENTE_DIR = DATA_DIR / "dokumente"
+DOKUMENTE_DIR = BASE_DIR / "dokumente"
 INDEX_FILE = DOKUMENTE_DIR / "index.json"
 
 ALLOWED_EXTS: Tuple[str, ...] = (".pdf", ".md", ".docx", ".xlsx")
@@ -25,6 +25,7 @@ MIME_MAP: Dict[str, str] = {
 }
 
 DEFAULT_KATEGORIEN: List[str] = [
+    "KI-Richtlinien und Schulungen",
     "IT & Hardware",
     "Software & Lizenzen",
     "Verträge & Mobilfunk",
@@ -37,6 +38,31 @@ DEFAULT_KATEGORIEN: List[str] = [
 
 # Schlüsselwörter (kleingeschrieben) zur automatischen Kategorie-Erkennung anhand des Dateinamens / Titels
 CATEGORY_KEYWORDS: Dict[str, List[str]] = {
+    "KI-Richtlinien und Schulungen": [
+        "ki",
+        "ai",
+        "chatgpt",
+        "copilot",
+        "gemini",
+        "claude",
+        "llm",
+        "prompt",
+        "ki-richtlinie",
+        "ki-richtlinien",
+        "ai-policy",
+        "eu-ai-act",
+        "schulung",
+        "schulungen",
+        "training",
+        "workshop",
+        "webinar",
+        "kurs",
+        "weiterbildung",
+        "elearning",
+        "e-learning",
+        "unterweisung",
+        "leitfaden ki",
+    ],
     "IT & Hardware": [
         "hardware",
         "inventar",
