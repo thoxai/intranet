@@ -801,3 +801,293 @@ def render_detail_card(row: pd.Series) -> None:
         '</div>'
     )
     st.markdown(card_html, unsafe_allow_html=True)
+
+
+def _inv_kat_badge(kategorie: str) -> str:
+    kat = (kategorie or "").strip()
+    cls_map = {
+        "Notebook": "b-intern",
+        "Smartphone": "b-extern",
+        "Handyvertrag": "b-warn",
+        "Drucker": "b-alt",
+        "Sonstige Hardware": "b-neutral",
+        "Software": "b-ok",
+    }
+    cls = cls_map.get(kat, "b-neutral")
+    return f'<span class="tpl-badge {cls}">{_esc(kat or "-")}</span>'
+
+
+def _inv_status_badge(status: str) -> str:
+    s = (status or "").strip()
+    if not s:
+        return '<span class="tpl-dash">-</span>'
+    if s == "Im Einsatz":
+        cls = "b-ok"
+    elif s in ("Lager / Frei",):
+        cls = "b-intern"
+    elif s in ("In Reparatur",):
+        cls = "b-warn"
+    elif s in ("Defekt", "Gekündigt"):
+        cls = "b-err"
+    else:
+        cls = "b-neutral"
+    return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
+
+
+def _inv_detail_row(label: str, value: Any, badge_html: Optional[str] = None) -> str:
+    if badge_html is not None:
+        return f'<div class="tpl-tech-row"><span class="tpl-tech-name">{_esc(label)}</span>{badge_html}</div>'
+    txt = str("" if value is None else value).strip()
+    if not txt:
+        return ""
+    return f'<div class="tpl-tech-row"><span class="tpl-tech-name">{_esc(label)}</span><span class="tpl-tech-ver">{_esc(txt)}</span></div>'
+
+
+def _inv_build_detail_sections(row: pd.Series) -> str:
+    from src.inventar_store import (
+        days_until_expiry,
+        format_date_de,
+        format_euro,
+        get_missing_fields,
+        parse_euro,
+        parse_history,
+    )
+
+    kat = str(row.get("kategorie", "")).strip()
+    sections: List[str] = []
+
+    # 1. Stammdaten
+    base_rows = [
+        _inv_detail_row("Geräte-ID", row.get("geraete_id", "")),
+        _inv_detail_row("Kategorie", "", _inv_kat_badge(kat)),
+        _inv_detail_row("Status", "", _inv_status_badge(row.get("status", ""))),
+        _inv_detail_row("Bezeichnung", row.get("bezeichnung", "")),
+        _inv_detail_row("Hersteller", row.get("hersteller", "")),
+        _inv_detail_row("Modell", row.get("modell", "")),
+        _inv_detail_row("Seriennummer (S/N)", row.get("seriennummer", "")),
+        _inv_detail_row("Firma", row.get("firma", "")),
+        _inv_detail_row("Abteilung", row.get("abteilung", "")),
+        _inv_detail_row("Standort", row.get("standort", "")),
+    ]
+    base_html = "".join(r for r in base_rows if r)
+    sections.append(f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Stammdaten</div>{base_html}</div>')
+
+    # 2. Besitz & Historie
+    owner_rows = [
+        _inv_detail_row("Aktueller Besitzer", row.get("besitzer", "") or "—"),
+        _inv_detail_row("Vorbesitzer", row.get("vorbesitzer", "") or "—"),
+        _inv_detail_row("Letzte Übergabe", format_date_de(row.get("uebergabe_datum", ""))),
+    ]
+    hist = parse_history(row.get("besitzer_historie", ""))
+    hist_html = ""
+    if hist:
+        items = []
+        for entry in reversed(hist):
+            d_txt = format_date_de(entry.get("datum", ""))
+            von = entry.get("von", "—")
+            an = entry.get("an", "—")
+            notiz = entry.get("notiz", "")
+            line = f'<div class="tpl-ver-note" style="padding:0.2rem 0;border-top:1px dashed #e2e8f0;"><strong>{_esc(d_txt)}</strong>: {_esc(von)} &rarr; {_esc(an)}'
+            if notiz:
+                line += f' <span style="color:#64748b;">({_esc(notiz)})</span>'
+            line += "</div>"
+            items.append(line)
+        hist_html = '<div style="margin-top:0.45rem;">' + "".join(items) + "</div>"
+    sections.append(
+        f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Besitzer &amp; Historie</div>'
+        f'{"".join(r for r in owner_rows if r)}{hist_html}</div>'
+    )
+
+    # 3. Kategorie-spezifische Technik / Vertrag
+    spec_rows: List[str] = []
+    if kat in ("Notebook", "Sonstige Hardware"):
+        spec_rows.extend([
+            _inv_detail_row("Hostname", row.get("hostname", "")),
+            _inv_detail_row("MAC-Adresse", row.get("mac_adresse", "")),
+            _inv_detail_row("Betriebssystem", row.get("betriebssystem", "")),
+            _inv_detail_row("RAM / Speicher", row.get("ram_speicher", "")),
+        ])
+    elif kat == "Smartphone":
+        spec_rows.extend([
+            _inv_detail_row("IMEI", row.get("imei", "")),
+            _inv_detail_row("Rufnummer", row.get("rufnummer", "")),
+            _inv_detail_row("Verknüpfter Vertrag", row.get("vertrags_id", "")),
+            _inv_detail_row("MAC-Adresse", row.get("mac_adresse", "")),
+        ])
+    elif kat == "Handyvertrag":
+        mp = parse_euro(row.get("monatspreis", ""))
+        spec_rows.extend([
+            _inv_detail_row("Rufnummer", row.get("rufnummer", "")),
+            _inv_detail_row("Anbieter", row.get("anbieter", "")),
+            _inv_detail_row("Tarif", row.get("tarif", "")),
+            _inv_detail_row("SIM-Karten-Nr. (ICCID)", row.get("sim_karten_nr", "")),
+            _inv_detail_row("Datenvolumen", row.get("datenvolumen", "")),
+            _inv_detail_row("Monatspreis", format_euro(mp) if mp > 0 else row.get("monatspreis", "")),
+            _inv_detail_row("Vertragsende", format_date_de(row.get("vertragsende", ""))),
+            _inv_detail_row("Kündigungsfrist", row.get("kuendigungsfrist", "")),
+            _inv_detail_row("Verknüpftes Gerät", row.get("geraet_verknuepft", "")),
+        ])
+    elif kat == "Drucker":
+        spec_rows.extend([
+            _inv_detail_row("IP-Adresse", row.get("ip_adresse", "")),
+            _inv_detail_row("MAC-Adresse", row.get("mac_adresse", "")),
+            _inv_detail_row("Anschlussart", row.get("anschluss_art", "")),
+            _inv_detail_row("Toner- / Tintenmodell", row.get("toner_modell", "")),
+            _inv_detail_row("Zählerstand", row.get("zaehlerstand", "")),
+            _inv_detail_row("Wartungsvertrag", row.get("wartungsvertrag", "")),
+        ])
+    spec_html = "".join(r for r in spec_rows if r)
+    if spec_html:
+        sections.append(
+            f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Details ({_esc(kat)})</div>{spec_html}</div>'
+        )
+
+    # 4. Kauf / Garantie
+    kp = parse_euro(row.get("kaufpreis", ""))
+    exp_days = days_until_expiry(row)
+    exp_badge = None
+    if exp_days is not None:
+        if exp_days < 0:
+            exp_badge = f'<span class="tpl-badge b-err">Abgelaufen ({abs(exp_days)} T.)</span>'
+        elif exp_days <= 90:
+            exp_badge = f'<span class="tpl-badge b-warn">In {exp_days} Tagen</span>'
+        else:
+            exp_badge = f'<span class="tpl-badge b-ok">Noch {exp_days} Tage</span>'
+    fin_rows = [
+        _inv_detail_row("Kauf- / Vertragsbeginn", format_date_de(row.get("kaufdatum", ""))),
+        _inv_detail_row("Kaufpreis", format_euro(kp) if kp > 0 else row.get("kaufpreis", "")),
+        _inv_detail_row("Lieferant / Händler", row.get("lieferant", "")),
+        _inv_detail_row("Rechnungs- / Kunden-Nr.", row.get("rechnungsnr", "")),
+        _inv_detail_row(
+            "Garantie bis" if kat != "Handyvertrag" else "Vertragsende",
+            format_date_de(row.get("garantie_bis", "") if kat != "Handyvertrag" else row.get("vertragsende", "")),
+        ),
+    ]
+    if exp_badge:
+        fin_rows.append(_inv_detail_row("Restlaufzeit", "", exp_badge))
+    fin_html = "".join(r for r in fin_rows if r)
+    if fin_html:
+        sections.append(
+            f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Beschaffung &amp; Laufzeit</div>{fin_html}</div>'
+        )
+
+    # 5. Fehlende Daten & Notizen
+    missing = get_missing_fields(row)
+    if missing:
+        chips = "".join(f'<span class="tpl-plugin-chip other">{_esc(m)}</span>' for m in missing)
+        sections.append(
+            f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Fehlende Angaben ({len(missing)})</div>'
+            f'<div class="tpl-plugin-list">{chips}</div></div>'
+        )
+
+    notizen = str(row.get("notizen", "")).strip()
+    if notizen:
+        sections.append(
+            f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Notizen</div>'
+            f'<div class="tpl-ver-note" style="font-size:0.84rem;color:var(--text);white-space:pre-wrap;">{_esc(notizen)}</div></div>'
+        )
+
+    return "".join(line.strip() for s in sections for line in s.splitlines())
+
+
+def _inv_render_modal_html(row: pd.Series, modal_id: str) -> str:
+    gid = str(row.get("geraete_id", "")).strip()
+    sub_parts = [str(row.get("hersteller", "")).strip(), str(row.get("modell", "")).strip()]
+    subtitle = " ".join(p for p in sub_parts if p) or str(row.get("bezeichnung", "")).strip() or str(row.get("kategorie", "")).strip()
+    updated = str(row.get("aktualisiert_am", "")).strip()
+    footer_left = f"Zuletzt aktualisiert: {_esc(updated)}" if updated else "Klick auf × oder außerhalb schließt das Fenster"
+    return (
+        f'<div id="{_esc(modal_id)}" class="tpl-modal-backdrop">'
+        '<a href="#_" class="tpl-modal-bg-close" aria-label="Schließen"></a>'
+        '<div class="tpl-modal-dialog">'
+        '<div class="tpl-modal-header">'
+        f'<div><h2>{_esc(gid)}</h2><div class="sub">{_esc(subtitle)}</div></div>'
+        '<a href="#_" class="tpl-modal-x" aria-label="Schließen">&times;</a>'
+        '</div>'
+        f'<div class="tpl-modal-body">{_inv_build_detail_sections(row)}</div>'
+        f'<div class="tpl-modal-footer"><span>{footer_left}</span><a href="#_" target="_self">Schließen</a></div>'
+        '</div>'
+        '</div>'
+    )
+
+
+def render_inventar_table(df: pd.DataFrame) -> None:
+    """Rendert die Inventarliste als gestylte HTML-Tabelle mit Detail-Modal beim Klick auf die Geräte-ID."""
+    from src.inventar_store import days_until_expiry, format_date_de, get_missing_fields
+
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Inventareinträge vorhanden oder keine Treffer für die aktuellen Filter.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    body_rows: List[str] = []
+    modals_html: List[str] = []
+    for idx, (_, r) in enumerate(df.iterrows()):
+        gid = str(r.get("geraete_id", "-")).strip() or "-"
+        modal_id = f"inv-modal-{idx}"
+        modals_html.append(_inv_render_modal_html(r, modal_id))
+
+        kat = str(r.get("kategorie", "")).strip()
+        model_parts = [str(r.get("hersteller", "")).strip(), str(r.get("modell", "")).strip()]
+        model_txt = " ".join(p for p in model_parts if p)
+        if not model_txt:
+            model_txt = str(r.get("tarif", "")).strip() or str(r.get("bezeichnung", "")).strip() or "-"
+        bez = str(r.get("bezeichnung", "")).strip()
+        if bez and bez.lower() != model_txt.lower():
+            model_html = f"<strong>{_esc(model_txt)}</strong><div style='font-size:0.72rem;color:var(--muted);'>{_esc(bez)}</div>"
+        else:
+            model_html = f"<strong>{_esc(model_txt)}</strong>"
+
+        sn_or_id = str(r.get("seriennummer", "")).strip()
+        if kat == "Handyvertrag":
+            sn_or_id = str(r.get("rufnummer", "")).strip() or str(r.get("sim_karten_nr", "")).strip()
+        elif kat == "Smartphone" and not sn_or_id:
+            sn_or_id = str(r.get("imei", "")).strip()
+
+        exp_raw = r.get("vertragsende", "") if kat == "Handyvertrag" else r.get("garantie_bis", "")
+        exp_txt = format_date_de(exp_raw)
+        exp_days = days_until_expiry(r)
+        if not exp_txt:
+            exp_html = '<span class="tpl-dash">-</span>'
+        elif exp_days is not None and exp_days < 0:
+            exp_html = f'<span class="tpl-badge b-err" title="Abgelaufen">{_esc(exp_txt)}</span>'
+        elif exp_days is not None and exp_days <= 90:
+            exp_html = f'<span class="tpl-badge b-warn" title="Läuft in {exp_days} Tagen ab">{_esc(exp_txt)}</span>'
+        else:
+            exp_html = _esc(exp_txt)
+
+        missing = get_missing_fields(r)
+        if missing:
+            miss_html = f'<span class="tpl-badge b-warn" title="{_esc(", ".join(missing))}">{len(missing)} offen</span>'
+        else:
+            miss_html = '<span class="tpl-badge b-ok">Komplett</span>'
+
+        body_rows.append(
+            "<tr>"
+            f'<td><a href="#{_esc(modal_id)}" target="_self" class="tpl-cms-pill" title="Details &amp; Historie anzeigen">{_esc(gid)}</a></td>'
+            f"<td>{_inv_kat_badge(kat)}</td>"
+            f"<td>{_inv_status_badge(r.get('status', ''))}</td>"
+            f"<td>{model_html}</td>"
+            f"<td>{_esc(sn_or_id or '-')}</td>"
+            f"<td>{_esc(r.get('besitzer', '') or '-')}</td>"
+            f"<td>{_esc(r.get('vorbesitzer', '') or '-')}</td>"
+            f"<td>{_esc(r.get('standort', '') or '-')}</td>"
+            f"<td>{exp_html}</td>"
+            f"<td>{miss_html}</td>"
+            "</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Geräte-ID</th><th>Kategorie</th><th>Status</th><th>Gerät / Tarif</th>"
+        "<th>S/N / Rufnummer</th><th>Besitzer</th><th>Vorbesitzer</th>"
+        "<th>Standort</th><th>Garantie / Ende</th><th>Daten</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+        f"{''.join(modals_html)}"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+

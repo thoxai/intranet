@@ -116,13 +116,7 @@ def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
         ts = datetime.fromtimestamp(mtime).strftime("%d.%m.%Y %H:%M")
         st.sidebar.caption(f"Aktiv: `data/{csv_path.name}` (Stand: {ts})")
 
-    col_reload, col_del = st.sidebar.columns(2)
-    if col_reload.button("Neu laden", width="stretch"):
-        st.cache_data.clear()
-        st.rerun()
-    if PERSISTED_CSV.exists() and col_del.button("CSV löschen", width="stretch"):
-        PERSISTED_CSV.unlink(missing_ok=True)
-        st.session_state.pop("last_saved_csv_hash", None)
+    if st.sidebar.button("Neu laden", width="stretch"):
         st.cache_data.clear()
         st.rerun()
 

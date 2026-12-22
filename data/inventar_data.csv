@@ -1,0 +1,51 @@
+﻿geraete_id;kategorie;status;bezeichnung;hersteller;modell;seriennummer;firma;abteilung;standort;besitzer;vorbesitzer;uebergabe_datum;besitzer_historie;kaufdatum;kaufpreis;lieferant;rechnungsnr;garantie_bis;hostname;mac_adresse;betriebssystem;ram_speicher;imei;rufnummer;vertrags_id;anbieter;tarif;sim_karten_nr;datenvolumen;monatspreis;vertragsende;kuendigungsfrist;geraet_verknuepft;ip_adresse;anschluss_art;toner_modell;zaehlerstand;wartungsvertrag;notizen;aktualisiert_am
+NB-0001;Notebook;Im Einsatz;notebook-kca;Lenovo;;;EVENTUS;;Harbke – Raum 2.25 (BVS/KCA);KCA;;;;;;;;;notebook-kca;;Windows 11 Pro 64 bit;8,00 GB;;;;;;;;;;;;;;;;;"CPU: Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz   2.11 GHz
+Windows Geräte-ID: 18027653-B391-400C-A3FA-CEA7B44C01AF
+Windows Produkt-ID: 00330-53894-19274-AAOEM
+Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023)";2026-12-22 09:08
+NB-0002;Notebook;Im Einsatz;Notebook-SSD;Lenovo;L590;;EVENTUS;;;SSD;;;;;;;;;Notebook-SSD;;Windows 11 Pro 64 bit;8,00 GB;;;;;;;;;;;;;;;;;"CPU: Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz   1.80 GHz
+Windows Geräte-ID: 1EEAB710-C7DB-4F52-8239-3E5BB68CC698
+Windows Produkt-ID: 00330-52362-71969-AAOEM
+Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023)";2026-12-22 09:08
+NB-0003;Notebook;Im Einsatz;notebook-crr;;;;EVENTUS;;Harbke – Raum 2.20 (CRR);CRR;;;;;;;;;notebook-crr;;;;;;;;;;;;;;;;;;;;Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023);2026-12-22 09:08
+NB-0004;Notebook;Im Einsatz;notebook-kkr;;;;EVENTUS;;Harbke – Raum 2.18 (KBG/KKR);KKR;;;;;;;;;notebook-kkr;;;;;;;;;;;;;;;;;;;;Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023);2026-12-22 09:08
+NB-0005;Notebook;Im Einsatz;notebook-kbg;;;;EVENTUS;;Harbke – Raum 2.18 (KBG/KKR);KBG;;;;;;;;;notebook-kbg;;;;;;;;;;;;;;;;;;;;Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023);2026-12-22 09:08
+NB-0006;Notebook;Im Einsatz;notebook-svs;;;;EVENTUS;;Harbke – Raum 2.24 (SVS);SVS;;;;;;;;;notebook-svs;;;;;;;;;;;;;;;;;;;;Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023);2026-12-22 09:08
+NB-0007;Notebook;Im Einsatz;notebook-bvs;;;;EVENTUS;;Harbke – Raum 2.25 (BVS/KCA);BVS;;;;;;;;;notebook-bvs;;;;;;;;;;;;;;;;;;;;Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023);2026-12-22 09:08
+NB-0008;Notebook;Im Einsatz;notebook-lwr;;;;EVENTUS;;;LWR;;;;;;;;;notebook-lwr;;;;;;;;;;;;;;;;;;;;Quelle: 20230130-Hardwareliste.xlsx (Stand: 30.01.2023);2026-12-22 09:08
+HW-0001;Sonstige Hardware;Im Einsatz;Switch 1 (10-Port);;;;EVENTUS;;Harbke – Serverraum 1;;;;;;;;;;;;;;;;;;;;;;;;;;Netzwerk (LAN);;;;10 Patchpanel-/Switch-Ports dokumentiert. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0002;Sonstige Hardware;Im Einsatz;Switch 2 (26-Port);;;;EVENTUS;;Harbke – Serverraum 1;;;;;;;;;;;;;;;;;;;;;;;;;;Netzwerk (LAN);;;;26 Patchpanel-/Switch-Ports dokumentiert. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0003;Sonstige Hardware;Im Einsatz;Switch 3 (milon, 24-Port);;;;EVENTUS;;Harbke – Serverraum 1;;;;;;;;;;;;;;;;;;;;;;;;;;Netzwerk (LAN);;;;24 Ports (PhysioFit Plus / milon Zirkel). Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0004;Sonstige Hardware;Im Einsatz;Router (milon, 5-Port);;;;EVENTUS;;Harbke – Serverraum 1;;;;;;;;;;;;;;;;;;;;;;;;;;Netzwerk (LAN);;;;5 Ports (PhysioFit Plus / milon Zirkel). Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0005;Sonstige Hardware;Im Einsatz;WiFi-Router Serverraum 2;;;;EVENTUS;;Harbke – Raum 1.35 (Serverraum 2);;;;;;;;;;;;;;;;;;;;;;;;;;WLAN;;;;Aus Netzwerkplan übernommen. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0006;Sonstige Hardware;Im Einsatz;WiFi-Router Konferenzraum;;;;EVENTUS;;Harbke – Raum 2.21 (Konferenzraum EVENTUS);;;;;;;;;;;;;;;;;;;;;;;;;;WLAN;;;;Anschlussdose Port 5. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0007;Sonstige Hardware;Im Einsatz;WiFi-Router Foyer;;;;EVENTUS;;Harbke – Raum 1.02 (Foyer);;;;;;;;;;;;;;;;;;;;;;;;;;WLAN;;;;Anschlussdose Port 1. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0008;Sonstige Hardware;Im Einsatz;Telefon Foyer;;;;EVENTUS;;Harbke – Raum 1.02 (Foyer);;;;;;;;;;;;;;;;;;;;;;;;;;Netzwerk (LAN);;;;Anschlussdose Port 2. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+HW-0009;Sonstige Hardware;Im Einsatz;Telefon Raum 2.24 (SVS);;;;EVENTUS;;Harbke – Raum 2.24 (SVS);SVS;;;;;;;;;;;;;;;;;;;;;;;;;Netzwerk (LAN);;;;Anschlussdose Port 3. Quelle: 20220804-IT-Infrastruktur-NetzplanHarbke.xlsx;2026-12-22 09:08
+SW-0001;Software;Im Einsatz;Passwort-Manager;Enpass Technologies;Enpass Password Manager;;;;Notebook, Smartphone;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0002;Software;Im Einsatz;Vektorzeichnungen;FOSS;Inkscape;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0003;Software;Im Einsatz;Pixelbasierte Bildbearbeitung;FOSS;The GIMP;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0004;Software;Im Einsatz;Notizen;Laurent Cozic;Joplin;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0005;Software;Im Einsatz;Virtuelle Maschine;Oracle;VirtualBox;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0006;Software;Im Einsatz;FTP-Management;FOSS;FileZilla;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0007;Software;Im Einsatz;Browser;Mozilla;Firefox;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0008;Software;Im Einsatz;Browser;Google;Chrome;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0009;Software;Im Einsatz;Browser-Plugin;Adobe;Adobe Acrobat: PDF edit, convert, sign tools;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0010;Software;Im Einsatz;Browser-Plugin;Big Star Labs;CrxMouse Chrome™ Gestures;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0011;Software;Im Einsatz;Browser-Plugin;Google;Google Docs Offline;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0012;Software;Im Einsatz;Browser-Plugin;Google;Docs;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0013;Software;Im Einsatz;Browser-Plugin;Google;Sheets;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0014;Software;Im Einsatz;Browser-Plugin;Google;Slides;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0015;Software;Im Einsatz;Browser-Plugin;Enpass Technologies;Plugin Enpass Password Manager;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0016;Software;Im Einsatz;Browser-Plugin;Full Page;Plugin GoFullPage;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0017;Software;Im Einsatz;Browser;Vivaldi Technologies;Vivaldi;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0018;Software;Im Einsatz;Browser-Plugin;Image Downloader;Plugin Image Downloader;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0019;Software;Im Einsatz;Layout;Adobe;InDesign;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0020;Software;Im Einsatz;Fotoverwaltung und -entwicklung;Adobe;Lightroom;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0021;Software;Im Einsatz;Fotoverwaltung und -entwicklung;Adobe;Lightroom Classic;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0022;Software;Im Einsatz;Pixelbasierte Bildbearbeitung;Adobe;Photoshop;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0023;Software;Im Einsatz;Nicht-lineare Bildbearbeitung;Adobe;Premiere;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0024;Software;Im Einsatz;Entwürfe für Webseiten und Apps;Adobe;XD;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0025;Software;Im Einsatz;Integrierte Entwicklungsumgebung (IDE) für (Web-) Entwicklung;Microsoft;Visual Studio Code;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0026;Software;Im Einsatz;Fotoverwaltung und -bearbeitung;digiKam developers team;DigiKam;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: GNU General Public Licence Version 2
+Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022)";2026-12-22 09:08

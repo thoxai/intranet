@@ -37,7 +37,7 @@ def main() -> None:
         pills=pills,
     )
 
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown(
             '<div class="tpl-card-section">'
@@ -56,6 +56,15 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         st.page_link("pages/2_Statistik.py", label="Statistik öffnen", icon="📊")
+    with c3:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>💻 IT-Inventarliste</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Notebooks, Smartphones, Handyverträge, Drucker &amp; Hardware inkl. Geräte-ID, Besitzer &amp; Vorbesitzer.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/3_Inventarliste.py", label="Inventarliste öffnen", icon="💻")
 
     if df is None:
         st.write("")
