@@ -33,7 +33,7 @@ COLUMN_LABELS: Dict[str, str] = {
     "unterbereich": "Unterbereich",
     "aufgabe": "Aufgabe",
     "zeithorizont": "Zeithorizont",
-    "status": "Zeitplan / Status",
+    "status": "Status",
     "prioritaet": "Priorität",
     "quelle": "Quelle / Abgleich",
     "details": "Details & Anmerkungen",

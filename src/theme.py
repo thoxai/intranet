@@ -1107,12 +1107,14 @@ def _aufg_status_badge(val: str) -> str:
     up = s.upper()
     if "ERLEDIGT" in up or "ABGESCHLOSSEN" in up or "FERTIG" in up:
         cls = "b-ok"
+    elif "BLOCKIERT" in up or "ÜBERFÄLLIG" in up or "UEBERFAELLIG" in up or "DRINGEND" in up:
+        cls = "b-err"
+    elif "UNKLAR" in up or "ABSTIMMUNG" in up or "KLÄRUNG" in up or "ZURÜCKGESTELLT" in up:
+        cls = "b-neutral"
     elif "LAUFEND" in up or "IN BEARBEITUNG" in up or "PARALLEL" in up:
         cls = "b-intern"
     elif "DIREKT" in up or "OFFEN" in up:
         cls = "b-warn"
-    elif "UNKLAR" in up or "ABSTIMMUNG" in up or "ZURÜCKGESTELLT" in up:
-        cls = "b-neutral"
     else:
         cls = "b-alt"
     return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
@@ -1134,38 +1136,6 @@ def _aufg_prio_badge(val: str) -> str:
     return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
 
 
-def _aufg_zeithorizont_badge(val: str) -> str:
-    s = str("" if val is None else val).strip()
-    if not s:
-        return '<span class="tpl-dash">-</span>'
-    up = s.upper()
-    if "KURZFRISTIG" in up:
-        cls = "b-warn"
-    elif "MITTELFRISTIG" in up:
-        cls = "b-intern"
-    elif "LANGFRISTIG" in up or "OPTIONAL" in up:
-        cls = "b-extern"
-    elif "LAUFEND" in up:
-        cls = "b-ok"
-    else:
-        cls = "b-neutral"
-    return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
-
-
-def _aufg_quelle_badge(val: str) -> str:
-    s = str("" if val is None else val).strip()
-    if not s:
-        return '<span class="tpl-dash">-</span>'
-    up = s.upper()
-    if "ABGEGLICHEN" in up:
-        cls = "b-ok"
-    elif "NEU" in up:
-        cls = "b-intern"
-    else:
-        cls = "b-alt"
-    return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
-
-
 def render_aufgaben_table(df: pd.DataFrame) -> None:
     """Rendert die Aufgabenliste als gestylte HTML-Tabelle; Klick auf den Namen öffnet die Detailansicht."""
     from urllib.parse import quote
@@ -1184,10 +1154,8 @@ def render_aufgaben_table(df: pd.DataFrame) -> None:
         href = f"?aufg_detail={quote(nr, safe='')}"
         bereich = str(r.get("bereich", "")).strip() or "-"
         unterbereich = str(r.get("unterbereich", "")).strip() or "-"
-        zeithorizont = str(r.get("zeithorizont", "")).strip()
         status = str(r.get("status", "")).strip()
         prio = str(r.get("prioritaet", "")).strip()
-        quelle = str(r.get("quelle", "")).strip()
 
         body_rows.append(
             "<tr>"
@@ -1195,10 +1163,8 @@ def render_aufgaben_table(df: pd.DataFrame) -> None:
             f'<td><a href="{_esc(href)}" target="_self" title="Details zur Aufgabe anzeigen">{_esc(name)}</a></td>'
             f"<td>{_esc(bereich)}</td>"
             f"<td>{_esc(unterbereich)}</td>"
-            f"<td>{_aufg_zeithorizont_badge(zeithorizont)}</td>"
             f"<td>{_aufg_status_badge(status)}</td>"
             f"<td>{_aufg_prio_badge(prio)}</td>"
-            f"<td>{_aufg_quelle_badge(quelle)}</td>"
             "</tr>"
         )
 
@@ -1206,7 +1172,7 @@ def render_aufgaben_table(df: pd.DataFrame) -> None:
         '<div class="tpl-table-wrap"><table class="tpl-table">'
         "<thead><tr>"
         "<th>Nr.</th><th>Aufgabe</th><th>Bereich</th><th>Unterbereich</th>"
-        "<th>Zeithorizont</th><th>Zeitplan / Status</th><th>Priorität</th><th>Quelle / Abgleich</th>"
+        "<th>Status</th><th>Priorität</th>"
         "</tr></thead>"
         f"<tbody>{''.join(body_rows)}</tbody></table></div>"
     )

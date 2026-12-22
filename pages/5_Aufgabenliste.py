@@ -143,7 +143,7 @@ def _render_editor_fields(
         )
     with d2:
         status = _selectbox_with_custom(
-            "Zeitplan / Status",
+            "Status",
             status_opts,
             existing["status"],
             key=f"{fk}_status",
@@ -239,7 +239,7 @@ def _open_detail_dialog(df: pd.DataFrame, nr: str) -> None:
 
     m4, m5, m6 = st.columns(3)
     m4.markdown(f"**Zeithorizont**\n\n{r['zeithorizont'] or '—'}")
-    m5.markdown(f"**Zeitplan / Status**\n\n{r['status'] or '—'}")
+    m5.markdown(f"**Status**\n\n{r['status'] or '—'}")
     m6.markdown(f"**Quelle / Abgleich**\n\n{r['quelle'] or '—'}")
 
     st.markdown("---")
@@ -320,88 +320,53 @@ def _open_delete_dialog(df: pd.DataFrame, nr: str) -> None:
 
 
 def _render_overview_tab(df: pd.DataFrame) -> None:
-    # Aktionsleiste: Neu, Auswahl, Bearbeiten, Löschen
-    b_add, b_sel, b_edit, b_del = st.columns([1.3, 2.7, 1.0, 1.0])
-    if b_add.button("➕ Aufgabe hinzufügen", type="primary", width="stretch", key="aufg_top_add"):
-        _close_dialog()
-        st.session_state["aufg_dialog_action"] = "add"
-        st.rerun()
-
-    selected_nr: Optional[str] = None
-    if not df.empty:
-        sorted_all = sort_aufgaben_df(df)
-        opt_labels = sorted_all.apply(
-            lambda r: f"Nr. {r['nr']} — {r['aufgabe'][:65]}{'…' if len(str(r['aufgabe'])) > 65 else ''} ({r['bereich'] or 'ohne Bereich'})",
-            axis=1,
-        ).tolist()
-        sel_i = b_sel.selectbox(
-            "Aufgabe wählen",
-            range(len(opt_labels)),
-            format_func=lambda i: opt_labels[i],
-            label_visibility="collapsed",
-            key="aufg_top_sel",
-        )
-        selected_nr = str(sorted_all.iloc[sel_i]["nr"])
-    else:
-        b_sel.caption("Noch keine Aufgaben vorhanden.")
-
-    if b_edit.button("✏️ Bearbeiten", disabled=selected_nr is None, width="stretch", key="aufg_top_edit"):
-        _close_dialog()
-        st.session_state["aufg_dialog_action"] = "edit"
-        st.session_state["aufg_dialog_nr"] = selected_nr
-        st.rerun()
-    if b_del.button("🗑️ Löschen", disabled=selected_nr is None, width="stretch", key="aufg_top_del"):
-        _close_dialog()
-        st.session_state["aufg_dialog_action"] = "delete"
-        st.session_state["aufg_dialog_nr"] = selected_nr
-        st.rerun()
-
     if df.empty:
         st.info(
-            "Noch keine Aufgaben vorhanden. Klicke auf **„➕ Aufgabe hinzufügen“** "
+            "Noch keine Aufgaben vorhanden. Wechsel zum Tab **„✏️ Neu / Ändern / Löschen“** "
             "oder importiere links in der Seitenleiste eine CSV-Datei."
         )
         return
 
     with st.expander("Filter", expanded=True):
         f1, f2, f3, f4 = st.columns(4)
-        q = f1.text_input("Suche", placeholder="Nr., Aufgabe, Bereich, Details ...", key="aufg_q")
+        q = f1.text_input(
+            "Suche",
+            placeholder="Nr., Aufgabe, Bereich, Details ...",
+            key="aufg_q",
+            on_change=_close_dialog,
+        )
         bereich_opts = sorted({v for v in df["bereich"].unique() if v})
-        sel_bereich = f2.selectbox("Bereich", ["Alle"] + bereich_opts, key="aufg_f_bereich")
+        sel_bereich = f2.selectbox(
+            "Bereich",
+            ["Alle"] + bereich_opts,
+            key="aufg_f_bereich",
+            on_change=_close_dialog,
+        )
 
         sub_source = df if sel_bereich == "Alle" else df.loc[df["bereich"] == sel_bereich]
         unter_opts = sorted({v for v in sub_source["unterbereich"].unique() if v})
-        sel_unterbereich = f3.selectbox("Unterbereich", ["Alle"] + unter_opts, key="aufg_f_unter")
+        sel_unterbereich = f3.selectbox(
+            "Unterbereich",
+            ["Alle"] + unter_opts,
+            key="aufg_f_unter",
+            on_change=_close_dialog,
+        )
 
-        horizont_opts = sorted({v for v in df["zeithorizont"].unique() if v})
-        sel_horizont = f4.selectbox("Zeithorizont", ["Alle"] + horizont_opts, key="aufg_f_horizont")
-
-        g1, g2, g3 = st.columns(3)
         status_opts = sorted({v for v in df["status"].unique() if v})
-        sel_status = g1.selectbox("Zeitplan / Status", ["Alle"] + status_opts, key="aufg_f_status")
-
-        prio_vals = sorted({v for v in df["prioritaet"].unique() if v})
-        prio_choices = ["Alle", "(ohne Priorität)"] + prio_vals
-        sel_prio = g2.selectbox("Priorität", prio_choices, key="aufg_f_prio")
-
-        quelle_opts = sorted({v for v in df["quelle"].unique() if v})
-        sel_quelle = g3.selectbox("Quelle / Abgleich", ["Alle"] + quelle_opts, key="aufg_f_quelle")
+        sel_status = f4.selectbox(
+            "Status",
+            ["Alle"] + status_opts,
+            key="aufg_f_status",
+            on_change=_close_dialog,
+        )
 
     mask = pd.Series(True, index=df.index)
     if sel_bereich != "Alle":
         mask &= df["bereich"] == sel_bereich
     if sel_unterbereich != "Alle":
         mask &= df["unterbereich"] == sel_unterbereich
-    if sel_horizont != "Alle":
-        mask &= df["zeithorizont"] == sel_horizont
     if sel_status != "Alle":
         mask &= df["status"] == sel_status
-    if sel_prio == "(ohne Priorität)":
-        mask &= df["prioritaet"] == ""
-    elif sel_prio != "Alle":
-        mask &= df["prioritaet"] == sel_prio
-    if sel_quelle != "Alle":
-        mask &= df["quelle"] == sel_quelle
     if q.strip():
         needle = q.strip().lower()
         hay = df[AUFGABEN_COLUMNS].fillna("").agg(" ".join, axis=1).str.lower()
@@ -446,6 +411,52 @@ def _render_analytics_tab(df: pd.DataFrame) -> None:
         st.bar_chart(df["quelle"].replace("", "Ohne Quelle").value_counts(), color="#64748b")
 
 
+def _render_manage_tab(df: pd.DataFrame) -> None:
+    st.markdown(
+        '<div class="tpl-card-section">'
+        "<h3>Aufgaben verwalten</h3>"
+        '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Neue Aufgabe anlegen oder eine bestehende Aufgabe auswählen, bearbeiten bzw. löschen.</p>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    b_add, b_sel, b_edit, b_del = st.columns([1.3, 2.7, 1.0, 1.0])
+    if b_add.button("➕ Aufgabe hinzufügen", type="primary", width="stretch", key="aufg_top_add"):
+        _close_dialog()
+        st.session_state["aufg_dialog_action"] = "add"
+        st.rerun()
+
+    selected_nr: Optional[str] = None
+    if not df.empty:
+        sorted_all = sort_aufgaben_df(df)
+        opt_labels = sorted_all.apply(
+            lambda r: f"Nr. {r['nr']} — {r['aufgabe'][:65]}{'…' if len(str(r['aufgabe'])) > 65 else ''} ({r['bereich'] or 'ohne Bereich'})",
+            axis=1,
+        ).tolist()
+        sel_i = b_sel.selectbox(
+            "Aufgabe wählen",
+            range(len(opt_labels)),
+            format_func=lambda i: opt_labels[i],
+            label_visibility="collapsed",
+            key="aufg_top_sel",
+            on_change=_close_dialog,
+        )
+        selected_nr = str(sorted_all.iloc[sel_i]["nr"])
+    else:
+        b_sel.caption("Noch keine Aufgaben vorhanden.")
+
+    if b_edit.button("✏️ Bearbeiten", disabled=selected_nr is None, width="stretch", key="aufg_top_edit"):
+        _close_dialog()
+        st.session_state["aufg_dialog_action"] = "edit"
+        st.session_state["aufg_dialog_nr"] = selected_nr
+        st.rerun()
+    if b_del.button("🗑️ Löschen", disabled=selected_nr is None, width="stretch", key="aufg_top_del"):
+        _close_dialog()
+        st.session_state["aufg_dialog_action"] = "delete"
+        st.session_state["aufg_dialog_nr"] = selected_nr
+        st.rerun()
+
+
 def main() -> None:
     st.set_page_config(page_title="Aufgabenliste – EVENTUS Intranet", page_icon=str(FAVICON_PATH), layout="wide")
     apply_theme()
@@ -473,10 +484,19 @@ def main() -> None:
         pills=pills,
     )
 
-    tab_overview, tab_analytics = st.tabs(
+    # Query-Parameter einmalig in session_state übernehmen und aus URL entfernen,
+    # damit das Popup beim späteren Filtern nicht erneut geöffnet wird.
+    qp_detail = st.query_params.get("aufg_detail")
+    if qp_detail:
+        st.session_state["aufg_dialog_action"] = "detail"
+        st.session_state["aufg_dialog_nr"] = str(qp_detail)
+        del st.query_params["aufg_detail"]
+
+    tab_overview, tab_analytics, tab_manage = st.tabs(
         [
             "📋 Aufgabenliste & Filter",
             "📊 Auswertung",
+            "✏️ Neu / Ändern / Löschen",
         ]
     )
 
@@ -484,9 +504,10 @@ def main() -> None:
         _render_overview_tab(df)
     with tab_analytics:
         _render_analytics_tab(df)
+    with tab_manage:
+        _render_manage_tab(df)
 
     # Popups öffnen
-    qp_detail = st.query_params.get("aufg_detail")
     dlg_action = st.session_state.get("aufg_dialog_action")
     dlg_nr = st.session_state.get("aufg_dialog_nr")
 
@@ -496,8 +517,8 @@ def main() -> None:
         _open_edit_dialog(df, str(dlg_nr))
     elif dlg_action == "delete" and dlg_nr:
         _open_delete_dialog(df, str(dlg_nr))
-    elif qp_detail:
-        _open_detail_dialog(df, str(qp_detail))
+    elif dlg_action == "detail" and dlg_nr:
+        _open_detail_dialog(df, str(dlg_nr))
 
 
 if __name__ == "__main__":
