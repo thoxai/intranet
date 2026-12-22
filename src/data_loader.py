@@ -1,16 +1,20 @@
-"""Laden und Aufbereiten lokaler CSV-/Cache-Daten für alle Streamlit-Seiten."""
+"""Laden, dauerhaftes Speichern und Aufbereiten lokaler CSV-/Cache-Daten."""
 
+import hashlib
 import io
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
 import streamlit as st
 
-from src.config import find_data_file
+from src.config import DATA_DIR, find_data_file
 from src.version_checks import eval_cms, eval_mysql, eval_php, worst_level
+
+PERSISTED_CSV = DATA_DIR / "domains_data.csv"
 
 
 def parse_pipe_list(raw: str) -> List[Dict[str, str]]:
@@ -47,14 +51,25 @@ def _normalize_df(df: pd.DataFrame) -> pd.DataFrame:
 
 
 @st.cache_data(ttl=60)
-def load_csv(path_str: str) -> pd.DataFrame:
+def load_csv(path_str: str, mtime: float) -> pd.DataFrame:
+    """Liest die CSV und nutzt mtime als Cache-Schlüssel, damit Updates sofort greifen."""
+    _ = mtime
     df = pd.read_csv(path_str, sep=";", dtype=str, encoding="utf-8-sig")
     return _normalize_df(df)
 
 
-def load_csv_bytes(raw_bytes: bytes) -> pd.DataFrame:
-    df = pd.read_csv(io.BytesIO(raw_bytes), sep=";", dtype=str, encoding="utf-8-sig")
-    return _normalize_df(df)
+def _save_uploaded_csv(raw_bytes: bytes) -> None:
+    """Validiert und speichert die hochgeladene CSV dauerhaft unter data/domains_data.csv."""
+    # Kurze Validierung, damit keine kaputte Datei eine gültige CSV überschreibt
+    test_df = pd.read_csv(io.BytesIO(raw_bytes), sep=";", dtype=str, encoding="utf-8-sig")
+    if test_df.empty or "domain" not in {str(c).strip().lower() for c in test_df.columns}:
+        raise ValueError("CSV ist leer oder enthält keine Spalte 'domain' (Semikolon-getrennt erwartet).")
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_path = PERSISTED_CSV.with_suffix(".csv.tmp")
+    tmp_path.write_bytes(raw_bytes)
+    tmp_path.replace(PERSISTED_CSV)
+    st.cache_data.clear()
 
 
 @st.cache_data(ttl=300)
@@ -72,37 +87,53 @@ def load_ip_cache(path_str: str) -> Dict[str, str]:
 def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
     """
     Lädt Domaindaten für die aktuelle Streamlit-Unterseite:
-    1. Optionaler Upload in der Seitenleiste (wird in session_state zwischengespeichert)
-    2. Lokale ./data/domains_data.csv (oder ./domains_data.csv)
+    1. Hochgeladene CSV wird dauerhaft in ./data/domains_data.csv gespeichert
+       (bleibt erhalten, bis sie manuell gelöscht oder neu hochgeladen wird).
+    2. Falls ./data/domains_data.csv existiert, wird sie automatisch geladen.
     """
     ip_path = find_data_file("domains_ip_cache.json")
     ip_map = load_ip_cache(str(ip_path))
 
-    uploaded = st.sidebar.file_uploader("Lokale CSV laden (optional)", type=["csv"], key="global_csv_upload")
+    uploaded = st.sidebar.file_uploader(
+        "CSV hochladen / aktualisieren",
+        type=["csv"],
+        key="global_csv_upload",
+    )
     if uploaded is not None:
         raw = uploaded.getvalue()
-        st.session_state["uploaded_csv_bytes"] = raw
-        st.session_state["uploaded_csv_name"] = uploaded.name
+        digest = hashlib.sha256(raw).hexdigest()
+        if st.session_state.get("last_saved_csv_hash") != digest:
+            try:
+                _save_uploaded_csv(raw)
+                st.session_state["last_saved_csv_hash"] = digest
+                st.sidebar.success("Dauerhaft gespeichert in data/domains_data.csv")
+            except Exception as exc:
+                st.sidebar.error(f"Speichern fehlgeschlagen: {exc}")
 
-    if st.sidebar.button("Daten neu laden"):
+    csv_path = PERSISTED_CSV if PERSISTED_CSV.exists() else find_data_file("domains_data.csv")
+    if csv_path.exists():
+        mtime = csv_path.stat().st_mtime
+        ts = datetime.fromtimestamp(mtime).strftime("%d.%m.%Y %H:%M")
+        st.sidebar.caption(f"Aktiv: `data/{csv_path.name}` (Stand: {ts})")
+
+    col_reload, col_del = st.sidebar.columns(2)
+    if col_reload.button("Neu laden", width="stretch"):
         st.cache_data.clear()
-        st.session_state.pop("uploaded_csv_bytes", None)
-        st.session_state.pop("uploaded_csv_name", None)
+        st.rerun()
+    if PERSISTED_CSV.exists() and col_del.button("CSV löschen", width="stretch"):
+        PERSISTED_CSV.unlink(missing_ok=True)
+        st.session_state.pop("last_saved_csv_hash", None)
+        st.cache_data.clear()
         st.rerun()
 
-    if "uploaded_csv_bytes" in st.session_state:
-        st.sidebar.caption(f"Aktiv: {st.session_state.get('uploaded_csv_name', 'Upload.csv')}")
-        return load_csv_bytes(st.session_state["uploaded_csv_bytes"]), ip_map
-
-    csv_path = find_data_file("domains_data.csv")
     if csv_path.exists():
-        return load_csv(str(csv_path)), ip_map
+        return load_csv(str(csv_path), csv_path.stat().st_mtime), ip_map
 
     return None, ip_map
 
 
 def show_no_data_hint() -> None:
     st.info(
-        "Noch keine Daten geladen. Dieses Repository enthält bewusst keine Datenbank und keine CSV-Daten. "
-        "Lege deine lokale `domains_data.csv` in `./data/domains_data.csv` ab oder lade sie links über den CSV-Upload hoch."
+        "Noch keine Daten vorhanden. Lade eine `domains_data.csv` links in der Seitenleiste hoch – "
+        "sie wird dauerhaft in `./data/domains_data.csv` gespeichert, bis du sie manuell löschst oder aktualisierst."
     )
