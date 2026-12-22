@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 from collections import defaultdict
@@ -12,7 +13,6 @@ import streamlit as st
 from src.config import FAVICON_PATH
 from src.dokumente_store import (
     ALLOWED_TYPES,
-    delete_document,
     detect_category_from_title,
     format_file_size,
     get_all_categories,
@@ -24,6 +24,7 @@ from src.dokumente_store import (
 from src.theme import apply_theme, render_header
 
 NEW_CAT_OPTION = "+ Neue Kategorie ..."
+MAX_INLINE_B64_BYTES = 5 * 1024 * 1024
 
 EXT_BADGE_CLASS: Dict[str, str] = {
     ".pdf": "b-err",
@@ -38,26 +39,6 @@ def _ext_badge_html(ext: str) -> str:
     cls = EXT_BADGE_CLASS.get(e, "b-neutral")
     label = e.lstrip(".").upper() or "DATEI"
     return f'<span class="tpl-badge {cls}">{html.escape(label)}</span>'
-
-
-@st.dialog("🗑️ Dokument löschen", width="small")
-def _open_delete_dialog(record: Dict[str, Any]) -> None:
-    st.warning(
-        f"Möchtest du **{record.get('titel', '')}** aus der Kategorie "
-        f"**{record.get('kategorie', '')}** wirklich unwiderruflich löschen?"
-    )
-    c1, c2 = st.columns(2)
-    if c1.button("🗑️ Endgültig löschen", type="primary", width="stretch"):
-        ok = delete_document(str(record.get("id", "")))
-        st.session_state.pop("dok_delete_target", None)
-        if ok:
-            st.session_state["dok_flash_msg"] = f"Dokument **{record.get('titel', '')}** wurde gelöscht."
-        else:
-            st.session_state["dok_flash_err"] = "Dokument konnte nicht gelöscht werden."
-        st.rerun()
-    if c2.button("Abbrechen", width="stretch"):
-        st.session_state.pop("dok_delete_target", None)
-        st.rerun()
 
 
 def _render_upload_section(all_cats: List[str]) -> None:
@@ -148,47 +129,64 @@ def _render_upload_section(all_cats: List[str]) -> None:
 def _render_document_row(rec: Dict[str, Any]) -> None:
     ext = str(rec.get("ext", "")).lower()
     titel = str(rec.get("titel", ""))
+    filename = str(rec.get("dateiname", titel))
     desc = str(rec.get("beschreibung", "")).strip()
     size_txt = format_file_size(int(rec.get("groesse", 0)))
     uploaded_at = str(rec.get("hochgeladen_am", ""))
     doc_id = str(rec.get("id", ""))
+    mime = get_mime_type(ext)
 
-    col_info, col_dl, col_del = st.columns([5.2, 1.3, 1.1])
-    with col_info:
-        desc_html = (
-            f'<div style="font-size:0.78rem;color:#5a6d7c;margin-top:0.15rem;">{html.escape(desc)}</div>'
-            if desc
-            else ""
+    data = read_document_bytes(rec)
+    desc_html = (
+        f'<div style="font-size:0.78rem;color:#5a6d7c;margin-top:0.15rem;">{html.escape(desc)}</div>'
+        if desc
+        else ""
+    )
+
+    if data is not None and len(data) <= MAX_INLINE_B64_BYTES:
+        b64 = base64.b64encode(data).decode("ascii")
+        title_html = (
+            f'<a href="data:{html.escape(mime, quote=True)};base64,{b64}" '
+            f'download="{html.escape(filename, quote=True)}" '
+            f'style="color:#0563c1;font-weight:700;text-decoration:none;margin-left:0.35rem;" '
+            f'title="Klicken zum Herunterladen">{html.escape(titel)}</a>'
         )
         st.markdown(
             f'<div style="padding:0.35rem 0;">'
             f'{_ext_badge_html(ext)} '
-            f'<strong style="color:#0f2942;margin-left:0.35rem;">{html.escape(titel)}</strong>'
+            f'{title_html}'
             f'<span style="color:#64748b;font-size:0.76rem;margin-left:0.6rem;">'
             f'{html.escape(size_txt)} · {html.escape(uploaded_at)}</span>'
             f"{desc_html}"
             f"</div>",
             unsafe_allow_html=True,
         )
-
-    data = read_document_bytes(rec)
-    with col_dl:
-        if data is not None:
-            st.download_button(
-                "⬇️ Download",
-                data=data,
-                file_name=str(rec.get("dateiname", titel)),
-                mime=get_mime_type(ext),
-                key=f"dok_dl_{doc_id}",
-                width="stretch",
-            )
-        else:
-            st.caption("Fehlt")
-
-    with col_del:
-        if st.button("🗑️ Löschen", key=f"dok_del_{doc_id}", width="stretch"):
-            st.session_state["dok_delete_target"] = rec
-            st.rerun()
+    elif data is not None:
+        st.markdown(
+            f'<div style="padding:0.35rem 0 0.1rem 0;">'
+            f'{_ext_badge_html(ext)} '
+            f'<span style="color:#64748b;font-size:0.76rem;margin-left:0.35rem;">'
+            f'{html.escape(size_txt)} · {html.escape(uploaded_at)}</span>'
+            f"{desc_html}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        st.download_button(
+            label=titel,
+            data=data,
+            file_name=filename,
+            mime=mime,
+            key=f"dok_dl_{doc_id}",
+        )
+    else:
+        st.markdown(
+            f'<div style="padding:0.35rem 0;">'
+            f'{_ext_badge_html(ext)} '
+            f'<strong style="color:#94a3b8;margin-left:0.35rem;">{html.escape(titel)} (Datei fehlt)</strong>'
+            f"{desc_html}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
 
     if ext == ".md" and data is not None:
         with st.expander(f"Vorschau: {titel}", expanded=False):
@@ -224,17 +222,12 @@ def main() -> None:
     ]
     render_header(
         "Dokumente",
-        "Dateien nach Kategorien ablegen (PDF, MD, DOCX, XLSX) – automatische Kategorie-Erkennung anhand des Titels",
+        "Dateien nach Kategorien ablegen (PDF, MD, DOCX, XLSX) – Klick auf den Titel lädt das Dokument herunter",
         pills=pills,
     )
 
     # Upload direkt auf der Seite
     _render_upload_section(all_cats)
-
-    # Löschen-Bestätigungsdialog
-    del_target = st.session_state.get("dok_delete_target")
-    if del_target:
-        _open_delete_dialog(del_target)
 
     if not records:
         st.info("Noch keine Dokumente abgelegt. Lade oben deine erste PDF-, MD-, DOCX- oder XLSX-Datei hoch.")
