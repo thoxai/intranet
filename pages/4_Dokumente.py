@@ -36,11 +36,22 @@ EXT_BADGE_CLASS: Dict[str, str] = {
 }
 
 
+EXT_ICON: Dict[str, str] = {
+    ".pdf": "📕",
+    ".md": "📝",
+    ".docx": "📘",
+    ".xlsx": "📗",
+    ".pptx": "📙",
+    ".zip": "🗜️",
+}
+
+
 def _ext_badge_html(ext: str) -> str:
     e = (ext or "").lower()
     cls = EXT_BADGE_CLASS.get(e, "b-neutral")
+    icon = EXT_ICON.get(e, "📄")
     label = e.lstrip(".").upper() or "DATEI"
-    return f'<span class="tpl-badge {cls}">{html.escape(label)}</span>'
+    return f'<span style="font-size:1.05rem;vertical-align:middle;margin-right:0.28rem;">{icon}</span><span class="tpl-badge {cls}">{html.escape(label)}</span>'
 
 
 def _render_upload_section(all_cats: List[str]) -> None:
@@ -72,11 +83,12 @@ def _render_upload_section(all_cats: List[str]) -> None:
         else:
             c_new.caption("Tipp: Wähle „+ Neue Kategorie ...“, um eigene Ordner anzulegen.")
 
-        # 2. Datei direkt auf der Seite hochladen
+        # 2. Datei direkt auf der Seite hochladen (versionierter Key leert die Liste nach dem Speichern)
+        uploader_ver = int(st.session_state.get("dok_uploader_ver", 0))
         uploaded = st.file_uploader(
             "2. Datei auswählen (PDF, MD, DOCX, XLSX, PPTX, ZIP)",
             type=ALLOWED_TYPES,
-            key="dok_page_uploader",
+            key=f"dok_page_uploader_{uploader_ver}",
         )
 
         # Automatische Kategorie-Erkennung anhand des Titels bei neu gewählter Datei
@@ -123,6 +135,7 @@ def _render_upload_section(all_cats: List[str]) -> None:
                 st.session_state.pop("dok_last_detected_sig", None)
                 st.session_state.pop("dok_last_detected_cat", None)
                 st.session_state["dok_reset_desc"] = True
+                st.session_state["dok_uploader_ver"] = uploader_ver + 1
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
