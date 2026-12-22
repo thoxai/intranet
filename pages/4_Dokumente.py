@@ -26,16 +26,6 @@ from src.theme import apply_theme, render_header
 NEW_CAT_OPTION = "+ Neue Kategorie ..."
 MAX_INLINE_B64_BYTES = 5 * 1024 * 1024
 
-EXT_BADGE_CLASS: Dict[str, str] = {
-    ".pdf": "b-err",
-    ".md": "b-intern",
-    ".docx": "b-extern",
-    ".xlsx": "b-ok",
-    ".pptx": "b-warn",
-    ".zip": "b-alt",
-}
-
-
 EXT_ICON: Dict[str, str] = {
     ".pdf": "📕",
     ".md": "📝",
@@ -48,10 +38,13 @@ EXT_ICON: Dict[str, str] = {
 
 def _ext_badge_html(ext: str) -> str:
     e = (ext or "").lower()
-    cls = EXT_BADGE_CLASS.get(e, "b-neutral")
     icon = EXT_ICON.get(e, "📄")
     label = e.lstrip(".").upper() or "DATEI"
-    return f'<span style="font-size:1.05rem;vertical-align:middle;margin-right:0.28rem;">{icon}</span><span class="tpl-badge {cls}">{html.escape(label)}</span>'
+    return (
+        f'<span title="{html.escape(label, quote=True)}" '
+        f'style="display:inline-block;width:1.6rem;text-align:center;font-size:1.08rem;'
+        f'line-height:1;vertical-align:middle;">{icon}</span>'
+    )
 
 
 def _render_upload_section(all_cats: List[str]) -> None:
