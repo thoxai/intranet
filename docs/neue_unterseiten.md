@@ -34,7 +34,7 @@ Wiederverwendbare Logik kommt in den Ordner `src/`, z. B.:
 - `src/tech_scan.py` – Automatisierter Wappalyzer-Scanner
 
 ## 3. Verlinkung auf der Startseite (optional)
-In `app.py` einfach einen `st.page_link("pages/3_NeueSeite.py", label="Neue Seite öffnen", icon="🧩")` ergänzen.
+In `Home.py` einfach einen `st.page_link("pages/3_NeueSeite.py", label="Neue Seite öffnen", icon="🧩")` ergänzen.
 
 ## 4. Container neu bauen
 ```bash

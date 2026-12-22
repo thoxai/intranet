@@ -10,7 +10,7 @@ Läuft **ausschließlich lokal** im Docker-Container unter:
 ## Ordnerstruktur
 ```text
 intranet/
-├── app.py                     # Startseite / Einstiegspunkt
+├── Home.py                    # Startseite / Einstiegspunkt
 ├── pages/                     # Streamlit-Unterseiten (weitere einfach als 5_...py ergänzen)
 │   ├── 1_Domainuebersicht.py  # Filter, Ampel-Status & Detailansicht
 │   ├── 2_Statistik.py         # Hoster, CMS, Versions-Warnungen & IP-Cluster
