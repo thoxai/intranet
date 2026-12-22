@@ -1,0 +1,629 @@
+"""Gemeinsames Design-System (Navy/Teal) passend zur HTML-Vorlage domainuebersicht_2026_interaktiv_v3."""
+
+from __future__ import annotations
+
+import html
+import json
+from collections import defaultdict
+from typing import Any, Dict, List, Optional, Tuple
+
+import pandas as pd
+import streamlit as st
+
+from src.config import HOSTER_URLS
+from src.data_loader import parse_pipe_list
+from src.version_checks import eval_cms, eval_mysql, eval_php, worst_level
+
+TEMPLATE_CSS = """
+<style>
+:root {
+    --bg: #f4f7f8;
+    --surface: #ffffff;
+    --text: #1b2a38;
+    --muted: #5a6d7c;
+    --border: #dce5e9;
+    --accent: #0f766e;
+    --accent-light: #e6f4f2;
+    --navy: #0f2942;
+    --ok-bg: #dcfce7;
+    --ok-text: #166534;
+    --err-bg: #fee2e2;
+    --err-text: #991b1b;
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+    --grey-bg: #f1f5f9;
+    --grey-text: #475569;
+}
+
+.stApp {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.block-container {
+    max-width: 1360px;
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+}
+section[data-testid="stSidebar"] .stButton > button {
+    width: 100%;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+}
+section[data-testid="stSidebar"] .stButton > button:hover {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* Buttons & Download-Buttons */
+.stButton > button,
+.stDownloadButton > button {
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.46rem 0.9rem;
+    transition: background 0.15s;
+}
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* Header-Banner */
+.tpl-header {
+    background: linear-gradient(135deg, var(--navy), var(--accent));
+    color: #fff;
+    padding: 1.45rem 2rem;
+    border-radius: 12px;
+    margin-bottom: 1.1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    box-shadow: 0 2px 10px rgba(15, 41, 66, 0.10);
+}
+.tpl-header h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin: 0 0 0.2rem 0;
+    color: #fff;
+    line-height: 1.25;
+}
+.tpl-header p {
+    color: #d1fae5;
+    font-size: 0.9rem;
+    margin: 0;
+}
+.tpl-stats {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+.tpl-stat-pill {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+    padding: 0.45rem 0.85rem;
+    text-align: center;
+    min-width: 84px;
+}
+.tpl-stat-pill .num {
+    font-size: 1.2rem;
+    font-weight: 700;
+    display: block;
+    line-height: 1.2;
+}
+.tpl-stat-pill .lbl {
+    font-size: 0.7rem;
+    opacity: 0.92;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Filter- & Expander-Karten */
+div[data-testid="stExpander"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+}
+div[data-testid="stExpander"] summary p {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* KPI Metric Cards */
+div[data-testid="stMetric"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1.05rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+div[data-testid="stMetricLabel"] p {
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+div[data-testid="stMetricValue"] {
+    color: var(--navy);
+    font-weight: 700;
+}
+
+/* Haupt-Tabelle (wie Vorlage) */
+.tpl-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    margin-bottom: 0.85rem;
+}
+.tpl-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 960px;
+    font-size: 0.85rem;
+}
+.tpl-table th {
+    background: var(--navy);
+    color: #fff;
+    text-align: left;
+    padding: 0.72rem 0.8rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+.tpl-table td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    color: var(--text);
+}
+.tpl-table tr:nth-child(even) td { background: #f9fbfc; }
+.tpl-table tr:hover td { background: #eef6f5; }
+.tpl-table a {
+    color: #0563c1;
+    text-decoration: none;
+    font-weight: 600;
+}
+.tpl-table a:hover { text-decoration: underline; }
+
+/* Badges & CMS-Buttons */
+.tpl-badge {
+    display: inline-block;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.b-intern { background: #e0f2fe; color: #075985; }
+.b-extern { background: #ede9fe; color: #5b21b6; }
+.b-alt { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.b-ok { background: var(--ok-bg); color: var(--ok-text); }
+.b-err { background: var(--err-bg); color: var(--err-text); }
+.b-warn { background: var(--warn-bg); color: var(--warn-text); }
+.b-neutral { background: var(--grey-bg); color: var(--grey-text); }
+.tpl-dash { color: var(--muted); font-weight: 600; padding-left: 0.25rem; }
+
+.tpl-cms-pill {
+    display: inline-flex;
+    align-items: center;
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid #b8dfd9;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.tpl-cms-pill.cms-warn {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border-color: #fcd34d;
+}
+.tpl-cms-pill.cms-err {
+    background: var(--err-bg);
+    color: var(--err-text);
+    border-color: #fca5a5;
+}
+.tpl-cms-pill.scan-only {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+/* Detail-Karte (Wappalyzer-Modal-Stil) */
+.tpl-modal-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(15, 41, 66, 0.08);
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
+.tpl-modal-header {
+    background: var(--navy);
+    color: #fff;
+    padding: 1rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.tpl-modal-header h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0;
+    color: #fff;
+}
+.tpl-modal-header .sub {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    margin-top: 0.1rem;
+}
+.tpl-modal-header a {
+    color: #a7f3d0;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.84rem;
+}
+.tpl-modal-header a:hover { text-decoration: underline; }
+.tpl-modal-body { padding: 1.15rem 1.25rem; }
+
+.tpl-tech-group { margin-bottom: 1.05rem; }
+.tpl-tech-group:last-child { margin-bottom: 0; }
+.tpl-tech-group-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.25rem;
+}
+.tpl-tech-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.36rem 0;
+    font-size: 0.87rem;
+}
+.tpl-tech-name { font-weight: 600; color: var(--text); }
+.tpl-ver-wrap { display: flex; flex-direction: column; gap: 0.08rem; }
+.tpl-ver-note { font-size: 0.72rem; color: var(--muted); }
+.tpl-tech-ver {
+    font-size: 0.77rem;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 0.15rem 0.5rem;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.tpl-plugin-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+    margin-top: 0.25rem;
+    margin-bottom: 0.55rem;
+}
+.tpl-plugin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.18rem 0.52rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.tpl-plugin-chip.wp { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+.tpl-plugin-chip.other { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.tpl-plugin-chip.theme { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+.tpl-err-box {
+    background: var(--err-bg);
+    color: var(--err-text);
+    border-radius: 6px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8rem;
+    margin-top: 0.45rem;
+    word-break: break-word;
+}
+.tpl-card-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    margin-bottom: 1rem;
+}
+.tpl-card-section h3 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0 0 0.6rem 0;
+}
+.tpl-empty {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+</style>
+"""
+
+
+def _esc(val: Any) -> str:
+    return html.escape(str("" if val is None else val), quote=True)
+
+
+def apply_theme() -> None:
+    st.markdown(TEMPLATE_CSS, unsafe_allow_html=True)
+
+
+def render_header(title: str, subtitle: str, pills: Optional[List[Tuple[str, Any]]] = None) -> None:
+    pills_html = ""
+    if pills:
+        inner = "".join(
+            f'<div class="tpl-stat-pill"><span class="num">{_esc(val)}</span>'
+            f'<span class="lbl">{_esc(label)}</span></div>'
+            for label, val in pills
+        )
+        pills_html = f'<div class="tpl-stats">{inner}</div>'
+    st.markdown(
+        f'<div class="tpl-header"><div><h1>{_esc(title)}</h1><p>{_esc(subtitle)}</p></div>{pills_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _status_badge(val: str) -> str:
+    if not val or val == "-":
+        return '<span class="tpl-dash">-</span>'
+    cls = "b-ok" if "AKTIV" in val.upper() else "b-warn"
+    return f'<span class="tpl-badge {cls}">{_esc(val)}</span>'
+
+
+def _reg_badge(val: str) -> str:
+    if not val or val == "-":
+        return '<span class="tpl-dash">-</span>'
+    if val == "REGISTRIERT":
+        return '<span class="tpl-badge b-ok">REGISTRIERT</span>'
+    if val == "DNS-SERVERFEHLER":
+        return '<span class="tpl-badge b-err">DNS-SERVERFEHLER</span>'
+    return f'<span class="tpl-badge b-warn">{_esc(val)}</span>'
+
+
+def _reach_badge(val: str) -> str:
+    if not val or val == "-":
+        return '<span class="tpl-dash">-</span>'
+    if val.startswith("OK (200)"):
+        return f'<span class="tpl-badge b-ok">{_esc(val)}</span>'
+    if "FEHLER" in val:
+        return f'<span class="tpl-badge b-err">{_esc(val)}</span>'
+    return f'<span class="tpl-badge b-warn">{_esc(val)}</span>'
+
+
+def _level_badge(status_obj: Dict[str, str]) -> str:
+    lvl = status_obj.get("level", "unknown")
+    cls = {"ok": "b-ok", "warn": "b-warn", "err": "b-err"}.get(lvl, "b-neutral")
+    return f'<span class="tpl-badge {cls}" title="{_esc(status_obj.get("note", ""))}">{_esc(status_obj.get("label", "-"))}</span>'
+
+
+def _cms_pill(row: pd.Series) -> str:
+    cms = row.get("cms", "-")
+    has_cms = bool(cms and cms not in ("-", "Keine Inhalte"))
+    cms_st = eval_cms(cms, row.get("cms_version", ""))
+    php_st = eval_php(row.get("php_version", ""))
+    mysql_st = eval_mysql(row.get("mysql_version", ""))
+    w = worst_level(cms_st, php_st, mysql_st)
+    state_cls = " cms-err" if w == "err" else (" cms-warn" if w == "warn" else "")
+    tip_parts = []
+    for name, st_obj in ((cms if has_cms else "CMS", cms_st), ("PHP", php_st), ("MySQL", mysql_st)):
+        if st_obj["level"] != "unknown" and st_obj["label"] != "-":
+            tip_parts.append(f"{name}: {st_obj['label']}")
+    tip = " | ".join(tip_parts) if tip_parts else "Details unten auswählen"
+    has_scan = bool(row.get("http_status") or row.get("technologies") or row.get("scan_error"))
+    if has_cms:
+        return f'<span class="tpl-cms-pill{state_cls}" title="{_esc(tip)}">{_esc(cms)}</span>'
+    if has_scan:
+        return f'<span class="tpl-cms-pill scan-only{state_cls}" title="{_esc(tip)}">Scan-Info</span>'
+    return '<span class="tpl-dash">-</span>'
+
+
+def render_domain_table(df: pd.DataFrame) -> None:
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Einträge entsprechen den aktuellen Filtern.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    body_rows = []
+    for _, r in df.iterrows():
+        typ = r.get("typ", "Intern")
+        typ_cls = "b-intern" if typ == "Intern" else ("b-extern" if typ == "Extern" else "b-alt")
+        hoster = r.get("hoster", "")
+        if not hoster or hoster in ("Unbekannt", "-"):
+            hoster_html = '<span class="tpl-dash">-</span>'
+        else:
+            h_url = r.get("webspace_url") or HOSTER_URLS.get(hoster, "")
+            hoster_html = f'<a href="{_esc(h_url)}" target="_blank" rel="noopener">{_esc(hoster)}</a>' if h_url else _esc(hoster)
+        body_rows.append(
+            f"<tr>"
+            f'<td><span class="tpl-badge {typ_cls}">{_esc(typ)}</span></td>'
+            f"<td>{_esc(r.get('firma', '-'))}</td>"
+            f'<td><a href="{_esc(r.get("url", "#"))}" target="_blank" rel="noopener">{_esc(r.get("domain", ""))}</a></td>'
+            f"<td>{_status_badge(r.get('status', '-'))}</td>"
+            f"<td>{_reg_badge(r.get('registrierung', '-'))}</td>"
+            f"<td>{_cms_pill(r)}</td>"
+            f"<td>{hoster_html}</td>"
+            f"<td>{_esc(r.get('admin', '-'))}</td>"
+            f"<td>{_reach_badge(r.get('erreichbarkeit', '-'))}</td>"
+            f"</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Typ</th><th>Firma</th><th>Domain / Subdomain</th>"
+        "<th>Status</th><th>Register</th><th>CMS &amp; Version</th>"
+        "<th>Hoster</th><th>Admin Name</th><th>Erreichbarkeit</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_detail_card(row: pd.Series) -> None:
+    cms_st = eval_cms(row.get("cms", ""), row.get("cms_version", ""))
+    php_st = eval_php(row.get("php_version", ""))
+    mysql_st = eval_mysql(row.get("mysql_version", ""))
+    cms_name = row.get("cms") if row.get("cms") not in ("", "-") else "CMS"
+    target_url = row.get("final_url") or row.get("url") or "#"
+
+    sections = [
+        f"""
+        <div class="tpl-tech-group">
+            <div class="tpl-tech-group-title">Versionsprüfung (Ampel: Grün / Gelb / Rot)</div>
+            <div class="tpl-tech-row">
+                <div class="tpl-ver-wrap"><span class="tpl-tech-name">PHP</span><span class="tpl-ver-note">{_esc(php_st['note'])}</span></div>
+                {_level_badge(php_st)}
+            </div>
+            <div class="tpl-tech-row">
+                <div class="tpl-ver-wrap"><span class="tpl-tech-name">MySQL / Datenbank</span><span class="tpl-ver-note">{_esc(mysql_st['note'])}</span></div>
+                {_level_badge(mysql_st)}
+            </div>
+            <div class="tpl-tech-row">
+                <div class="tpl-ver-wrap"><span class="tpl-tech-name">{_esc(cms_name)}</span><span class="tpl-ver-note">{_esc(cms_st['note'])}</span></div>
+                {_level_badge(cms_st)}
+            </div>
+        </div>
+        """
+    ]
+
+    wp_plugins = parse_pipe_list(row.get("wp_plugins", ""))
+    wp_themes = parse_pipe_list(row.get("wp_themes", ""))
+    other_plugins = parse_pipe_list(row.get("other_plugins", ""))
+    if wp_plugins or wp_themes or other_plugins:
+        parts = []
+        if wp_plugins:
+            chips = "".join(
+                f'<span class="tpl-plugin-chip wp">{_esc(p["name"])}'
+                + (f' <span class="tpl-ver-note">v{_esc(p["version"])}</span>' if p["version"] else "")
+                + "</span>"
+                for p in wp_plugins
+            )
+            parts.append(f'<div class="tpl-ver-note"><strong>WordPress-Plugins ({len(wp_plugins)}):</strong></div><div class="tpl-plugin-list">{chips}</div>')
+        if wp_themes:
+            chips = "".join(
+                f'<span class="tpl-plugin-chip theme">Theme: {_esc(t["name"])}'
+                + (f' <span class="tpl-ver-note">v{_esc(t["version"])}</span>' if t["version"] else "")
+                + "</span>"
+                for t in wp_themes
+            )
+            parts.append(f'<div class="tpl-ver-note"><strong>Themes ({len(wp_themes)}):</strong></div><div class="tpl-plugin-list">{chips}</div>')
+        if other_plugins:
+            chips = "".join(
+                f'<span class="tpl-plugin-chip other">{_esc(o["name"])}'
+                + (f' <span class="tpl-ver-note">v{_esc(o["version"])}</span>' if o["version"] else "")
+                + "</span>"
+                for o in other_plugins
+            )
+            parts.append(f'<div class="tpl-ver-note"><strong>Andere Plugins / Erweiterungen ({len(other_plugins)}):</strong></div><div class="tpl-plugin-list">{chips}</div>')
+        sections.append(
+            f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Plugins &amp; Themes (markiert)</div>{"".join(parts)}</div>'
+        )
+
+    if row.get("http_status") or row.get("fallback_used") or row.get("server_header") or row.get("x_powered_by") or row.get("scan_error"):
+        fb_label = {
+            "none": "HTTPS (SSL gültig)",
+            "ssl_unverified": "HTTPS (SSL-Fallback / verify=False)",
+            "http": "HTTP-Fallback (kein HTTPS)",
+            "failed": "Nicht erreichbar",
+        }.get(row.get("fallback_used", ""), row.get("fallback_used") or "-")
+        status_txt = f"HTTP {row['http_status']}" if row.get("http_status") else "Kein HTTP-Status"
+        rows_html = [
+            f'<div class="tpl-tech-row"><span class="tpl-tech-name">HTTP-Status</span><span class="tpl-tech-ver">{_esc(status_txt)}</span></div>',
+            f'<div class="tpl-tech-row"><span class="tpl-tech-name">Verbindung / Fallback</span><span class="tpl-tech-ver">{_esc(fb_label)}</span></div>',
+        ]
+        if row.get("server_header"):
+            rows_html.append(f'<div class="tpl-tech-row"><span class="tpl-tech-name">Server-Header</span><span class="tpl-tech-ver">{_esc(row["server_header"])}</span></div>')
+        if row.get("x_powered_by"):
+            rows_html.append(f'<div class="tpl-tech-row"><span class="tpl-tech-name">X-Powered-By</span><span class="tpl-tech-ver">{_esc(row["x_powered_by"])}</span></div>')
+        if row.get("final_url"):
+            rows_html.append(f'<div class="tpl-ver-note" style="word-break:break-all;">Ziel-URL: {_esc(row["final_url"])}</div>')
+        if row.get("scan_error"):
+            rows_html.append(f'<div class="tpl-err-box">{_esc(row["scan_error"])}</div>')
+        sections.append(
+            f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">Live-Tech-Scan</div>{"".join(rows_html)}</div>'
+        )
+
+    tech_raw = row.get("technologies", "")
+    if tech_raw:
+        try:
+            techs = json.loads(tech_raw)
+        except Exception:
+            techs = []
+        if techs:
+            groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+            for t in techs:
+                for cat in (t.get("categories") or ["Sonstige"]):
+                    groups[cat].append(t)
+            for cat in sorted(groups.keys()):
+                items_html = "".join(
+                    f'<div class="tpl-tech-row"><span class="tpl-tech-name">{_esc(t["name"])}</span>'
+                    f'<span class="tpl-tech-ver">{_esc(", ".join(t["versions"]) if t.get("versions") else "erkannt")}</span></div>'
+                    for t in groups[cat]
+                )
+                sections.append(
+                    f'<div class="tpl-tech-group"><div class="tpl-tech-group-title">{_esc(cat)}</div>{items_html}</div>'
+                )
+
+    sections.append(
+        f"""
+        <div class="tpl-tech-group">
+            <div class="tpl-tech-group-title">Bestandsdaten (Übersicht)</div>
+            <div class="tpl-tech-row"><span class="tpl-tech-name">Hoster</span><span class="tpl-tech-ver">{_esc(row.get('hoster', '-'))}</span></div>
+            <div class="tpl-tech-row"><span class="tpl-tech-name">Erreichbarkeit</span>{_reach_badge(row.get('erreichbarkeit', '-'))}</div>
+            <div class="tpl-tech-row"><span class="tpl-tech-name">Register</span>{_reg_badge(row.get('registrierung', '-'))}</div>
+        </div>
+        """
+    )
+
+    card_html = (
+        '<div class="tpl-modal-card">'
+        f'<div class="tpl-modal-header">'
+        f'<div><h2>{_esc(row.get("domain", ""))}</h2><div class="sub">{_esc(row.get("firma", "-"))}</div></div>'
+        f'<a href="{_esc(target_url)}" target="_blank" rel="noopener">Website öffnen &rarr;</a>'
+        f'</div>'
+        f'<div class="tpl-modal-body">{"".join(sections)}</div>'
+        '</div>'
+    )
+    st.markdown(card_html, unsafe_allow_html=True)

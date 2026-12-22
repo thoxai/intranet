@@ -1,22 +1,19 @@
-"""Unterseite 1: Interaktive Domainübersicht mit Filtern, Ampel-Status und Detailansicht."""
-
-import json
-from collections import defaultdict
-from typing import Any, Dict, List
+"""Unterseite 1: Interaktive Domainübersicht im Design der HTML-Vorlage."""
 
 import pandas as pd
 import streamlit as st
 
-from src.data_loader import load_domain_context, parse_pipe_list, show_no_data_hint
-from src.version_checks import eval_cms, eval_mysql, eval_php, status_badge_html
+from src.data_loader import load_domain_context, show_no_data_hint
+from src.theme import apply_theme, render_detail_card, render_domain_table, render_header
 
 
 def main() -> None:
     st.set_page_config(page_title="Domainübersicht – intranet", page_icon="📋", layout="wide")
-    st.title("Domainübersicht")
+    apply_theme()
 
     df, _ = load_domain_context()
     if df is None:
+        render_header("Domainübersicht 2026", "Interaktive Filteransicht – noch keine CSV-Daten geladen")
         show_no_data_hint()
         return
 
@@ -67,148 +64,39 @@ def main() -> None:
 
     filtered = df[mask].copy()
 
-    display = pd.DataFrame(
-        {
-            "Typ": filtered["typ"],
-            "Firma": filtered["firma"],
-            "Domain / Subdomain": filtered["domain"],
-            "Status": filtered["status"],
-            "Register": filtered["registrierung"],
-            "CMS & Version": filtered["cms"],
-            "Ampel": filtered["_worst"].map({"err": "🔴 Kritisch", "warn": "🟡 Warnung", "ok": "🟢 Aktuell", "unknown": "⚪ –"}),
-            "Hoster": filtered["hoster"],
-            "Admin Name": filtered["admin"],
-            "Erreichbarkeit": filtered["erreichbarkeit"],
-        }
+    # Header-Banner wie in der Vorlage (mit live gefilterten Stat-Pills)
+    pills = [
+        ("Angezeigt", len(filtered)),
+        ("Intern", int((filtered["typ"] == "Intern").sum())),
+        ("Extern", int((filtered["typ"] == "Extern").sum())),
+        ("NS aktiv", int((filtered["registrierung"] == "REGISTRIERT").sum())),
+        ("Fehler", int((filtered["erreichbarkeit"].str.contains("FEHLER", na=False) | (filtered["registrierung"] == "DNS-SERVERFEHLER")).sum())),
+    ]
+    render_header(
+        "Domainübersicht 2026",
+        "Interaktive Filteransicht – wähle unten eine Domain für die Technologie-Detailansicht",
+        pills=pills,
     )
 
-    def highlight_ampel(row: pd.Series) -> List[str]:
-        amp = row.get("Ampel", "")
-        if "Kritisch" in amp:
-            return ["background-color: #fee2e2; color: #991b1b; font-weight: 600;" if c == "CMS & Version" else "" for c in row.index]
-        if "Warnung" in amp:
-            return ["background-color: #fef3c7; color: #92400e; font-weight: 600;" if c == "CMS & Version" else "" for c in row.index]
-        return [""] * len(row.index)
-
-    st.dataframe(
-        display.style.apply(highlight_ampel, axis=1),
-        width="stretch",
-        hide_index=True,
-        height=460,
-    )
+    # Gestylte HTML-Tabelle exakt im Vorlagen-Design
+    render_domain_table(filtered)
 
     export_cols = [c for c in df.columns if not c.startswith("_")]
     csv_bytes = filtered[export_cols].to_csv(sep=";", index=False, encoding="utf-8-sig").encode("utf-8-sig")
     st.download_button(
-        label="Gefilterte CSV herunterladen",
+        label="Gefilterte CSV exportieren",
         data=csv_bytes,
         file_name="domains_export.csv",
         mime="text/csv",
     )
 
-    st.divider()
-    st.subheader("Detailansicht pro Domain (Wappalyzer-Stil)")
-
     if filtered.empty:
-        st.info("Keine Einträge entsprechen den aktuellen Filtern.")
         return
 
+    st.write("")
     labels = [f"{r['domain']}  ({r['typ']} · {r['firma']})" for _, r in filtered.iterrows()]
-    choice = st.selectbox("Domain für Details auswählen", labels)
-    row = filtered.iloc[labels.index(choice)]
-
-    cms_st = eval_cms(row.get("cms", ""), row.get("cms_version", ""))
-    php_st = eval_php(row.get("php_version", ""))
-    mysql_st = eval_mysql(row.get("mysql_version", ""))
-
-    col_a, col_b = st.columns([2, 1])
-    with col_a:
-        st.markdown(f"### [{row['domain']}]({row['url']})")
-        st.caption(f"{row['firma']} · Hoster: {row['hoster'] or '-'} · Register: {row['registrierung'] or '-'}")
-    with col_b:
-        st.markdown(f"**Erreichbarkeit:** `{row['erreichbarkeit'] or '-'}`")
-        if row.get("http_status"):
-            st.markdown(f"**HTTP-Status:** `{row['http_status']}` · Fallback: `{row.get('fallback_used') or 'none'}`")
-
-    st.markdown("#### Versionsprüfung (Ampel)")
-    v1, v2, v3 = st.columns(3)
-    with v1:
-        st.markdown("**PHP**")
-        st.markdown(status_badge_html(php_st["label"], php_st["level"]), unsafe_allow_html=True)
-        st.caption(php_st["note"])
-    with v2:
-        st.markdown("**MySQL / Datenbank**")
-        st.markdown(status_badge_html(mysql_st["label"], mysql_st["level"]), unsafe_allow_html=True)
-        st.caption(mysql_st["note"])
-    with v3:
-        cms_name = row["cms"] if row["cms"] not in ("", "-") else "CMS"
-        st.markdown(f"**{cms_name}**")
-        st.markdown(status_badge_html(cms_st["label"], cms_st["level"]), unsafe_allow_html=True)
-        st.caption(cms_st["note"])
-
-    wp_plugins = parse_pipe_list(row.get("wp_plugins", ""))
-    wp_themes = parse_pipe_list(row.get("wp_themes", ""))
-    other_plugins = parse_pipe_list(row.get("other_plugins", ""))
-    if wp_plugins or wp_themes or other_plugins:
-        st.markdown("#### Plugins & Themes (markiert)")
-        if wp_plugins:
-            st.markdown(f"**WordPress-Plugins ({len(wp_plugins)}):**")
-            chips = " ".join(
-                f'<span style="display:inline-block;background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe;'
-                f'padding:0.15rem 0.5rem;border-radius:6px;font-size:0.8rem;margin:0.15rem 0.15rem 0 0;">'
-                f'{p["name"]}' + (f' <small>v{p["version"]}</small>' if p["version"] else "") + "</span>"
-                for p in wp_plugins
-            )
-            st.markdown(chips, unsafe_allow_html=True)
-        if wp_themes:
-            st.markdown(f"**Themes ({len(wp_themes)}):**")
-            chips = " ".join(
-                f'<span style="display:inline-block;background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff;'
-                f'padding:0.15rem 0.5rem;border-radius:6px;font-size:0.8rem;margin:0.15rem 0.15rem 0 0;">'
-                f'{t["name"]}' + (f' <small>v{t["version"]}</small>' if t["version"] else "") + "</span>"
-                for t in wp_themes
-            )
-            st.markdown(chips, unsafe_allow_html=True)
-        if other_plugins:
-            st.markdown(f"**Andere Plugins / Erweiterungen ({len(other_plugins)}):**")
-            chips = " ".join(
-                f'<span style="display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;'
-                f'padding:0.15rem 0.5rem;border-radius:6px;font-size:0.8rem;margin:0.15rem 0.15rem 0 0;">'
-                f'{o["name"]}' + (f' <small>v{o["version"]}</small>' if o["version"] else "") + "</span>"
-                for o in other_plugins
-            )
-            st.markdown(chips, unsafe_allow_html=True)
-
-    if row.get("server_header") or row.get("x_powered_by") or row.get("final_url") or row.get("scan_error"):
-        st.markdown("#### Live-Tech-Scan")
-        if row.get("server_header"):
-            st.write(f"**Server-Header:** `{row['server_header']}`")
-        if row.get("x_powered_by"):
-            st.write(f"**X-Powered-By:** `{row['x_powered_by']}`")
-        if row.get("final_url"):
-            st.write(f"**Ziel-URL:** `{row['final_url']}`")
-        if row.get("scan_error"):
-            st.error(row["scan_error"])
-
-    tech_raw = row.get("technologies", "")
-    if tech_raw:
-        try:
-            techs = json.loads(tech_raw)
-        except Exception:
-            techs = []
-        if techs:
-            st.markdown("#### Erkannte Technologien (Wappalyzer)")
-            groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-            for t in techs:
-                cats = t.get("categories") or ["Sonstige"]
-                for cat in cats:
-                    groups[cat].append(t)
-            for cat in sorted(groups.keys()):
-                items = ", ".join(
-                    f"{t['name']} ({', '.join(t['versions'])})" if t.get("versions") else t["name"]
-                    for t in groups[cat]
-                )
-                st.markdown(f"- **{cat}:** {items}")
+    choice = st.selectbox("Technologie-Detailansicht (Wappalyzer-Stil) – Domain wählen", labels)
+    render_detail_card(filtered.iloc[labels.index(choice)])
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Unterseite 2: Statistik zu Hosting-Anbietern, CMS, Versions-Warnungen und Server-IPs."""
+"""Unterseite 2: Statistik im Design der HTML-Vorlage."""
 
 from collections import defaultdict
 from typing import Dict, List
@@ -8,15 +8,17 @@ import streamlit as st
 
 from src.config import HOSTER_URLS
 from src.data_loader import load_domain_context, show_no_data_hint
+from src.theme import apply_theme, render_header
 from src.version_checks import eval_cms, eval_php
 
 
 def main() -> None:
     st.set_page_config(page_title="Statistik – intranet", page_icon="📊", layout="wide")
-    st.title("Statistik & Übersicht 2026")
+    apply_theme()
 
     df, ip_map = load_domain_context()
     if df is None:
+        render_header("Statistik & Übersicht 2026", "Hosting-Anbieter, CMS-Verteilung & IP-Cluster")
         show_no_data_hint()
         return
 
@@ -32,6 +34,18 @@ def main() -> None:
     )
     warn_err_cnt = int(df["_worst"].isin(["warn", "err"]).sum())
 
+    render_header(
+        "Statistik & Übersicht 2026",
+        "Hosting-Anbieter, CMS-Verteilung, Versions-Warnungen & gemeinsame Server-IPs",
+        pills=[
+            ("Einträge", total),
+            ("Eindeutig", unique_count),
+            ("Aktiv", active_cnt),
+            ("OK", reach_ok),
+            ("Warnungen", warn_err_cnt),
+        ],
+    )
+
     k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric("Einträge gesamt", total, f"{unique_count} eindeutig")
     k2.metric("Intern / Extern", f"{intern_cnt} / {extern_cnt}", f"ALT: {alt_cnt}")
@@ -39,13 +53,13 @@ def main() -> None:
     k4.metric("Erreichbar (OK)", reach_ok, f"Fehler/DNS: {reach_err}", delta_color="off")
     k5.metric("Versions-Warnungen", warn_err_cnt)
 
-    st.divider()
+    st.write("")
     c_left, c_right = st.columns(2)
 
     with c_left:
-        st.markdown("### Hosting-Anbieter")
+        st.markdown('<div class="tpl-card-section"><h3>Hosting-Anbieter</h3></div>', unsafe_allow_html=True)
         hoster_counts = df["hoster"].replace("", "Unbekannt").value_counts()
-        st.bar_chart(hoster_counts)
+        st.bar_chart(hoster_counts, color="#0f2942")
         for hoster, cnt in hoster_counts.items():
             pct = (cnt / total * 100) if total else 0
             url = HOSTER_URLS.get(hoster, "")
@@ -56,10 +70,10 @@ def main() -> None:
                 st.write(", ".join(f"`{d}`" for d in doms))
 
     with c_right:
-        st.markdown("### CMS-Übersicht")
+        st.markdown('<div class="tpl-card-section"><h3>CMS-Übersicht</h3></div>', unsafe_allow_html=True)
         cms_series = df["cms"].replace({"": "Kein CMS / Unbekannt", "-": "Kein CMS / Unbekannt"})
         cms_counts = cms_series.value_counts()
-        st.bar_chart(cms_counts)
+        st.bar_chart(cms_counts, color="#0f766e")
         for cms_name, cnt in cms_counts.items():
             pct = (cnt / total * 100) if total else 0
             sub = df.loc[cms_series == cms_name]
@@ -71,8 +85,8 @@ def main() -> None:
                     tags.append(f"`{txt}`")
                 st.write(", ".join(tags))
 
-    st.divider()
-    st.markdown("### Versions-Warnungen & erkannte PHP-Versionen")
+    st.write("")
+    st.markdown('<div class="tpl-card-section"><h3>Versions-Warnungen &amp; erkannte PHP-Versionen</h3></div>', unsafe_allow_html=True)
     issues: List[Dict[str, str]] = []
     for _, r in df.iterrows():
         php_ver = r.get("php_version", "")
@@ -82,7 +96,7 @@ def main() -> None:
                 {
                     "Domain": r["domain"],
                     "Komponente": f"PHP {php_ver}",
-                    "Status": {"ok": "🟢 Aktuell", "warn": "🟡 Bald EOL", "err": "🔴 EOL"}.get(pst["level"], "⚪ Unbekannt"),
+                    "Status": {"ok": "Aktuell", "warn": "Bald EOL", "err": "EOL"}.get(pst["level"], "Unbekannt"),
                     "Hinweis": pst["note"],
                 }
             )
@@ -94,7 +108,7 @@ def main() -> None:
                     {
                         "Domain": r["domain"],
                         "Komponente": f"{r['cms']} {cms_ver}",
-                        "Status": "🔴 Kritisch" if cst["level"] == "err" else "🟡 Update empfohlen",
+                        "Status": "Kritisch" if cst["level"] == "err" else "Update empfohlen",
                         "Hinweis": cst["note"],
                     }
                 )
@@ -103,17 +117,17 @@ def main() -> None:
     else:
         st.success("Keine Versions-Warnungen erkannt.")
 
-    st.divider()
+    st.write("")
     s1, s2 = st.columns(2)
     with s1:
-        st.markdown("### Status-Verteilung")
+        st.markdown('<div class="tpl-card-section"><h3>Status-Verteilung</h3></div>', unsafe_allow_html=True)
         st.dataframe(
             df["status"].replace("", "-").value_counts().rename_axis("Status").reset_index(name="Anzahl"),
             width="stretch",
             hide_index=True,
         )
     with s2:
-        st.markdown("### Erreichbarkeit")
+        st.markdown('<div class="tpl-card-section"><h3>Erreichbarkeit</h3></div>', unsafe_allow_html=True)
         st.dataframe(
             df["erreichbarkeit"].replace("", "-").value_counts().rename_axis("Ergebnis").reset_index(name="Anzahl"),
             width="stretch",
@@ -121,8 +135,8 @@ def main() -> None:
         )
 
     if ip_map:
-        st.divider()
-        st.markdown("### Wahrscheinliche gemeinsame Hosting-Pakete (nach Server-IP)")
+        st.write("")
+        st.markdown('<div class="tpl-card-section"><h3>Wahrscheinliche gemeinsame Hosting-Pakete (nach Server-IP)</h3></div>', unsafe_allow_html=True)
         clusters: Dict[str, List[str]] = defaultdict(list)
         unique_doms = sorted(df["domain"].str.lower().unique())
         hoster_lookup = dict(zip(df["domain"].str.lower(), df["hoster"]))
