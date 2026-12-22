@@ -11,14 +11,16 @@ Läuft **ausschließlich lokal** im Docker-Container unter:
 ```text
 intranet/
 ├── app.py                     # Startseite / Einstiegspunkt
-├── pages/                     # Streamlit-Unterseiten (weitere einfach als 4_...py ergänzen)
+├── pages/                     # Streamlit-Unterseiten (weitere einfach als 5_...py ergänzen)
 │   ├── 1_Domainuebersicht.py  # Filter, Ampel-Status & Detailansicht
 │   ├── 2_Statistik.py         # Hoster, CMS, Versions-Warnungen & IP-Cluster
-│   └── 3_Inventarliste.py     # IT-Inventar (Seriennummer, Besitzer, Vorbesitzer, Verträge)
+│   ├── 3_Inventarliste.py     # IT-Inventar (Seriennummer, Besitzer, Vorbesitzer, Verträge)
+│   └── 4_Dokumente.py         # Dokumente-Ablage (PDF, MD, DOCX, XLSX) nach Kategorien
 ├── src/                       # Gemeinsame Python-Funktionen & Module
 │   ├── __init__.py
 │   ├── config.py              # Pfade, DATA_DIR, HOSTER_URLS
-│   ├── data_loader.py         # CSV-/IP-Cache-Laden & Upload-State
+│   ├── data_loader.py         # CSV-/IP-Cache-Laden, Upload-State & XLSX-Export
+│   ├── dokumente_store.py     # Datei-Ablage, Kategorien & Titel-Auto-Erkennung
 │   ├── inventar_store.py      # Inventar-Schema, CSV-Speicher, Historie & Checks
 │   ├── version_checks.py      # PHP-, MySQL-/MariaDB- & CMS-Ampel
 │   └── tech_scan.py           # Automatisierter Wappalyzer-Tech-Scanner
