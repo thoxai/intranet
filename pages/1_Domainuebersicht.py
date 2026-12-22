@@ -18,6 +18,8 @@ def main() -> None:
         show_no_data_hint()
         return
 
+    header_slot = st.container()
+
     with st.expander("Filter", expanded=True):
         c1, c2, c3, c4 = st.columns(4)
         q = c1.text_input("Suche", placeholder="Domain, Firma, CMS ...")
@@ -65,7 +67,7 @@ def main() -> None:
 
     filtered = df[mask].copy()
 
-    # Header-Banner wie in der Vorlage (mit live gefilterten Stat-Pills)
+    # Header-Banner mit live gefilterten Stat-Pills OBEN über dem Filter-Kasten
     pills = [
         ("Angezeigt", len(filtered)),
         ("Intern", int((filtered["typ"] == "Intern").sum())),
@@ -73,11 +75,12 @@ def main() -> None:
         ("NS aktiv", int((filtered["registrierung"] == "REGISTRIERT").sum())),
         ("Fehler", int((filtered["erreichbarkeit"].str.contains("FEHLER", na=False) | (filtered["registrierung"] == "DNS-SERVERFEHLER")).sum())),
     ]
-    render_header(
-        "Domainübersicht 2026",
-        "Interaktive Filteransicht – wähle unten eine Domain für die Technologie-Detailansicht",
-        pills=pills,
-    )
+    with header_slot:
+        render_header(
+            "Domainübersicht 2026",
+            "Interaktive Filteransicht – wähle unten eine Domain für die Technologie-Detailansicht",
+            pills=pills,
+        )
 
     # Gestylte HTML-Tabelle exakt im Vorlagen-Design
     render_domain_table(filtered)

@@ -67,17 +67,17 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {
     content: "EVENTUS Intranet";
-    display: flex;
-    align-items: center;
-    margin: 0.35rem 0.85rem 0.85rem 0.85rem;
-    padding: 0.95rem 1.05rem;
-    border-radius: 14px;
-    background: linear-gradient(135deg, var(--navy), var(--accent));
-    color: #ffffff;
-    font-size: 1.05rem;
+    display: block;
+    margin: 0.25rem 1rem 0.65rem 1rem;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: #000000;
+    font-size: 1.15rem;
     font-weight: 800;
-    letter-spacing: 0.01em;
-    box-shadow: 0 6px 18px rgba(15, 41, 66, 0.14);
+    letter-spacing: -0.01em;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a {
     border-radius: 8px;
@@ -118,14 +118,14 @@ section[data-testid="stSidebar"] .stButton > button:hover {
     color: #fff;
 }
 
-/* Header-Banner (modern abgerundet) */
+/* Header-Banner (modern abgerundet, weniger Abstand oben über Überschrift) */
 .tpl-header {
     background: linear-gradient(135deg, var(--navy), var(--accent));
     color: #fff;
-    padding: 1.5rem 2rem;
+    padding: 1.05rem 1.75rem 1.2rem 1.75rem;
     border-radius: 16px;
     overflow: hidden;
-    margin-bottom: 1.15rem;
+    margin-bottom: 1.1rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -136,14 +136,16 @@ section[data-testid="stSidebar"] .stButton > button:hover {
 .tpl-header h1 {
     font-size: 1.55rem;
     font-weight: 700;
-    margin: 0 0 0.2rem 0;
+    margin: 0 0 0.2rem 0 !important;
+    padding: 0 !important;
     color: #fff;
-    line-height: 1.25;
+    line-height: 1.2;
 }
 .tpl-header p {
     color: #d1fae5;
     font-size: 0.9rem;
-    margin: 0;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 .tpl-stats {
     display: flex;
@@ -220,22 +222,22 @@ div[data-testid="stMetricValue"] {
 .tpl-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 960px;
-    font-size: 0.85rem;
+    min-width: 780px;
+    font-size: 0.81rem;
 }
 .tpl-table th {
     background: var(--navy);
     color: #fff;
     text-align: left;
-    padding: 0.72rem 0.8rem;
-    font-size: 0.74rem;
+    padding: 0.62rem 0.55rem;
+    font-size: 0.71rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     white-space: nowrap;
 }
 .tpl-table td {
-    padding: 0.6rem 0.8rem;
+    padding: 0.52rem 0.55rem;
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
     color: var(--text);
