@@ -48,7 +48,7 @@ def _ext_badge_html(ext: str) -> str:
 
 
 def _render_upload_section(all_cats: List[str]) -> None:
-    with st.expander("📤 Dokument hochladen (PDF, MD, DOCX, XLSX, PPTX, ZIP)", expanded=True):
+    with st.expander("📤 Dokument hochladen", expanded=False):
         # 1. Kategorie zuerst auswählen (und bei neuem Upload automatisch anhand des Titels vorbelegen)
         cat_options = all_cats + [NEW_CAT_OPTION]
         if "dok_upload_cat" not in st.session_state or st.session_state["dok_upload_cat"] not in cat_options:
