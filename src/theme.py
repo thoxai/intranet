@@ -264,6 +264,7 @@ div[data-testid="stMetricValue"] {
 .b-extern { background: #ede9fe; color: #5b21b6; }
 .b-alt { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 .b-ok { background: var(--ok-bg); color: var(--ok-text); }
+.b-teal { background: #ccfbf1; color: #115e59; }
 .b-err { background: var(--err-bg); color: var(--err-text); }
 .b-warn { background: var(--warn-bg); color: var(--warn-text); }
 .b-neutral { background: var(--grey-bg); color: var(--grey-text); }
@@ -1105,13 +1106,15 @@ def _aufg_status_badge(val: str) -> str:
     if not s:
         return '<span class="tpl-dash">-</span>'
     up = s.upper()
-    if "ERLEDIGT" in up or "ABGESCHLOSSEN" in up or "FERTIG" in up:
+    if "ABGESCHLOSSEN" in up or "ERLEDIGT" in up or "FERTIG" in up:
+        cls = "b-teal"
+    elif "IN BEARBEITUNG" in up:
         cls = "b-ok"
     elif "BLOCKIERT" in up or "ÜBERFÄLLIG" in up or "UEBERFAELLIG" in up or "DRINGEND" in up:
         cls = "b-err"
     elif "UNKLAR" in up or "ABSTIMMUNG" in up or "KLÄRUNG" in up or "ZURÜCKGESTELLT" in up:
         cls = "b-neutral"
-    elif "LAUFEND" in up or "IN BEARBEITUNG" in up or "PARALLEL" in up:
+    elif "LAUFEND" in up or "PARALLEL" in up:
         cls = "b-intern"
     elif "DIREKT" in up or "OFFEN" in up:
         cls = "b-warn"
@@ -1136,9 +1139,9 @@ def _aufg_prio_badge(val: str) -> str:
     return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
 
 
-def render_aufgaben_table(df: pd.DataFrame) -> None:
+def render_aufgaben_table(df: pd.DataFrame, extra_query: Optional[Dict[str, str]] = None) -> None:
     """Rendert die Aufgabenliste als gestylte HTML-Tabelle; Klick auf den Namen öffnet die Detailansicht."""
-    from urllib.parse import quote
+    from urllib.parse import urlencode
 
     if df.empty:
         st.markdown(
@@ -1147,11 +1150,14 @@ def render_aufgaben_table(df: pd.DataFrame) -> None:
         )
         return
 
+    base_params: Dict[str, str] = {k: v for k, v in (extra_query or {}).items() if v}
+
     body_rows: List[str] = []
     for _, r in df.iterrows():
         nr = str(r.get("nr", "")).strip() or "-"
         name = str(r.get("aufgabe", "")).strip() or "-"
-        href = f"?aufg_detail={quote(nr, safe='')}"
+        params = {"aufg_detail": nr, **base_params}
+        href = f"?{urlencode(params)}"
         bereich = str(r.get("bereich", "")).strip() or "-"
         unterbereich = str(r.get("unterbereich", "")).strip() or "-"
         status = str(r.get("status", "")).strip()

@@ -25,12 +25,59 @@ from src.data_loader import XLSX_MIME, df_to_xlsx_bytes
 from src.theme import apply_theme, render_aufgaben_table, render_header
 
 
+FILTER_PARAM_MAP: Dict[str, str] = {
+    "aufg_q": "fq",
+    "aufg_f_bereich": "fbereich",
+    "aufg_f_unter": "funter",
+    "aufg_f_status": "fstatus",
+}
+
+
 def _close_dialog() -> None:
     """Schließt offene Popups sauber und entfernt den Query-Parameter."""
     st.session_state.pop("aufg_dialog_action", None)
     st.session_state.pop("aufg_dialog_nr", None)
     if "aufg_detail" in st.query_params:
         del st.query_params["aufg_detail"]
+
+
+def _restore_filters_from_qp() -> None:
+    """Übernimmt aktive Filter aus den Query-Parametern in session_state (z. B. nach Klick auf Aufgabenname)."""
+    for state_key, qp_key in FILTER_PARAM_MAP.items():
+        if state_key not in st.session_state and qp_key in st.query_params:
+            st.session_state[state_key] = str(st.query_params.get(qp_key, ""))
+
+
+def _sync_filters_to_qp() -> None:
+    """Schreibt aktuelle Filter in die URL-Query-Parameter, damit sie nach Reload/Speichern erhalten bleiben."""
+    for state_key, qp_key in FILTER_PARAM_MAP.items():
+        val = str(st.session_state.get(state_key, "")).strip()
+        if not val or (state_key != "aufg_q" and val == "Alle"):
+            if qp_key in st.query_params:
+                del st.query_params[qp_key]
+        else:
+            st.query_params[qp_key] = val
+
+
+def _on_filter_change() -> None:
+    _close_dialog()
+    _sync_filters_to_qp()
+
+
+def _on_bereich_change() -> None:
+    """Bei Bereichswechsel wird Unterbereich auf Alle zurückgesetzt und Filter synchronisiert."""
+    st.session_state["aufg_f_unter"] = "Alle"
+    _close_dialog()
+    _sync_filters_to_qp()
+
+
+def _get_active_filter_params() -> Dict[str, str]:
+    params: Dict[str, str] = {}
+    for state_key, qp_key in FILTER_PARAM_MAP.items():
+        val = str(st.session_state.get(state_key, "")).strip()
+        if val and (state_key == "aufg_q" or val != "Alle"):
+            params[qp_key] = val
+    return params
 
 
 def _selectbox_with_custom(
@@ -327,37 +374,48 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
         )
         return
 
+    _restore_filters_from_qp()
+
     with st.expander("Filter", expanded=True):
         f1, f2, f3, f4 = st.columns(4)
         q = f1.text_input(
             "Suche",
             placeholder="Nr., Aufgabe, Bereich, Details ...",
             key="aufg_q",
-            on_change=_close_dialog,
+            on_change=_on_filter_change,
         )
         bereich_opts = sorted({v for v in df["bereich"].unique() if v})
+        cur_bereich = str(st.session_state.get("aufg_f_bereich", "Alle"))
+        if cur_bereich and cur_bereich != "Alle" and cur_bereich not in bereich_opts:
+            bereich_opts = sorted(set(bereich_opts) | {cur_bereich})
         sel_bereich = f2.selectbox(
             "Bereich",
             ["Alle"] + bereich_opts,
             key="aufg_f_bereich",
-            on_change=_close_dialog,
+            on_change=_on_bereich_change,
         )
 
         sub_source = df if sel_bereich == "Alle" else df.loc[df["bereich"] == sel_bereich]
         unter_opts = sorted({v for v in sub_source["unterbereich"].unique() if v})
+        cur_unter = str(st.session_state.get("aufg_f_unter", "Alle"))
+        if cur_unter and cur_unter != "Alle" and cur_unter not in unter_opts:
+            unter_opts = sorted(set(unter_opts) | {cur_unter})
         sel_unterbereich = f3.selectbox(
             "Unterbereich",
             ["Alle"] + unter_opts,
             key="aufg_f_unter",
-            on_change=_close_dialog,
+            on_change=_on_filter_change,
         )
 
         status_opts = sorted({v for v in df["status"].unique() if v})
+        cur_status = str(st.session_state.get("aufg_f_status", "Alle"))
+        if cur_status and cur_status != "Alle" and cur_status not in status_opts:
+            status_opts = sorted(set(status_opts) | {cur_status})
         sel_status = f4.selectbox(
             "Status",
             ["Alle"] + status_opts,
             key="aufg_f_status",
-            on_change=_close_dialog,
+            on_change=_on_filter_change,
         )
 
     mask = pd.Series(True, index=df.index)
@@ -376,7 +434,7 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
     st.caption(
         f"{len(filtered)} von {len(df)} Aufgaben angezeigt · Klick auf einen **Aufgabennamen** öffnet die Detailansicht."
     )
-    render_aufgaben_table(filtered)
+    render_aufgaben_table(filtered, extra_query=_get_active_filter_params())
 
     export_df = filtered[AUFGABEN_COLUMNS].rename(columns=COLUMN_LABELS)
     xlsx_bytes = df_to_xlsx_bytes(export_df, sheet_name="Aufgabenliste")
