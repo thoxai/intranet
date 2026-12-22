@@ -1011,8 +1011,10 @@ def _inv_render_modal_html(row: pd.Series, modal_id: str) -> str:
     )
 
 
-def render_inventar_table(df: pd.DataFrame) -> None:
-    """Rendert die Inventarliste als gestylte HTML-Tabelle mit Detail-Modal beim Klick auf die Geräte-ID."""
+def render_inventar_table(df: pd.DataFrame, use_query_edit: bool = True) -> None:
+    """Rendert die Inventarliste als gestylte HTML-Tabelle; Klick auf die Geräte-ID öffnet das editierbare Popup."""
+    from urllib.parse import quote
+
     from src.inventar_store import days_until_expiry, format_date_de, get_missing_fields
 
     if df.empty:
@@ -1026,8 +1028,14 @@ def render_inventar_table(df: pd.DataFrame) -> None:
     modals_html: List[str] = []
     for idx, (_, r) in enumerate(df.iterrows()):
         gid = str(r.get("geraete_id", "-")).strip() or "-"
-        modal_id = f"inv-modal-{idx}"
-        modals_html.append(_inv_render_modal_html(r, modal_id))
+        if use_query_edit:
+            href = f"?inv_edit={quote(gid, safe='')}"
+            title = "Klicken zum Bearbeiten / Löschen"
+        else:
+            modal_id = f"inv-modal-{idx}"
+            modals_html.append(_inv_render_modal_html(r, modal_id))
+            href = f"#{modal_id}"
+            title = "Details & Historie anzeigen"
 
         kat = str(r.get("kategorie", "")).strip()
         model_parts = [str(r.get("hersteller", "")).strip(), str(r.get("modell", "")).strip()]
@@ -1066,7 +1074,7 @@ def render_inventar_table(df: pd.DataFrame) -> None:
 
         body_rows.append(
             "<tr>"
-            f'<td><a href="#{_esc(modal_id)}" target="_self" class="tpl-cms-pill" title="Details &amp; Historie anzeigen">{_esc(gid)}</a></td>'
+            f'<td><a href="{_esc(href)}" target="_self" class="tpl-cms-pill" title="{_esc(title)}">{_esc(gid)}</a></td>'
             f"<td>{_inv_kat_badge(kat)}</td>"
             f"<td>{_inv_status_badge(r.get('status', ''))}</td>"
             f"<td>{model_html}</td>"
