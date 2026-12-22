@@ -15,7 +15,7 @@ intranet/
 │   ├── 1_Domainuebersicht.py  # Filter, Ampel-Status & Detailansicht
 │   ├── 2_Statistik.py         # Hoster, CMS, Versions-Warnungen & IP-Cluster
 │   ├── 3_Inventarliste.py     # IT-Inventar (Seriennummer, Besitzer, Vorbesitzer, Verträge)
-│   └── 4_Dokumente.py         # Dokumente-Ablage (PDF, MD, DOCX, XLSX, PPTX) nach Kategorien
+│   └── 4_Dokumente.py         # Dokumente-Ablage (PDF, MD, DOCX, XLSX, PPTX, ZIP) nach Kategorien
 ├── src/                       # Gemeinsame Python-Funktionen & Module
 │   ├── __init__.py
 │   ├── config.py              # Pfade, DATA_DIR, HOSTER_URLS

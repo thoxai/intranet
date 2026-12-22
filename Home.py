@@ -69,7 +69,7 @@ def main() -> None:
         st.markdown(
             '<div class="tpl-card-section">'
             "<h3>📁 Dokumente</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Datei-Ablage nach Kategorien (PDF, MD, DOCX, XLSX, PPTX) mit Upload &amp; Download.</p>'
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Datei-Ablage nach Kategorien (PDF, MD, DOCX, XLSX, PPTX, ZIP) mit Upload &amp; Download.</p>'
             "</div>",
             unsafe_allow_html=True,
         )
