@@ -1,4 +1,4 @@
-"""Unterseite 4: Dokumente-Ablage (PDF, MD, DOCX, XLSX) nach Kategorien mit Auto-Erkennung."""
+"""Unterseite 4: Dokumente-Ablage (PDF, MD, DOCX, XLSX, PPTX) nach Kategorien mit Auto-Erkennung."""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ EXT_BADGE_CLASS: Dict[str, str] = {
     ".md": "b-intern",
     ".docx": "b-extern",
     ".xlsx": "b-ok",
+    ".pptx": "b-warn",
 }
 
 
@@ -42,7 +43,7 @@ def _ext_badge_html(ext: str) -> str:
 
 
 def _render_upload_section(all_cats: List[str]) -> None:
-    with st.expander("📤 Dokument hochladen (PDF, MD, DOCX, XLSX)", expanded=True):
+    with st.expander("📤 Dokument hochladen (PDF, MD, DOCX, XLSX, PPTX)", expanded=True):
         # 1. Kategorie zuerst auswählen (und bei neuem Upload automatisch anhand des Titels vorbelegen)
         cat_options = all_cats + [NEW_CAT_OPTION]
         if "dok_upload_cat" not in st.session_state or st.session_state["dok_upload_cat"] not in cat_options:
@@ -72,7 +73,7 @@ def _render_upload_section(all_cats: List[str]) -> None:
 
         # 2. Datei direkt auf der Seite hochladen
         uploaded = st.file_uploader(
-            "2. Datei auswählen (PDF, MD, DOCX, XLSX)",
+            "2. Datei auswählen (PDF, MD, DOCX, XLSX, PPTX)",
             type=ALLOWED_TYPES,
             key="dok_page_uploader",
         )
@@ -218,11 +219,12 @@ def main() -> None:
         ("MD", count_by_ext[".md"]),
         ("DOCX", count_by_ext[".docx"]),
         ("XLSX", count_by_ext[".xlsx"]),
+        ("PPTX", count_by_ext[".pptx"]),
         ("Kategorien", used_cats),
     ]
     render_header(
         "Dokumente",
-        "Dateien nach Kategorien ablegen (PDF, MD, DOCX, XLSX) – Klick auf den Titel lädt das Dokument herunter",
+        "Dateien nach Kategorien ablegen (PDF, MD, DOCX, XLSX, PPTX) – Klick auf den Titel lädt das Dokument herunter",
         pills=pills,
     )
 
@@ -230,7 +232,7 @@ def main() -> None:
     _render_upload_section(all_cats)
 
     if not records:
-        st.info("Noch keine Dokumente abgelegt. Lade oben deine erste PDF-, MD-, DOCX- oder XLSX-Datei hoch.")
+        st.info("Noch keine Dokumente abgelegt. Lade oben deine erste PDF-, MD-, DOCX-, XLSX- oder PPTX-Datei hoch.")
         return
 
     # Filterleiste
@@ -238,7 +240,7 @@ def main() -> None:
         f1, f2, f3 = st.columns([2.2, 1.4, 1.0])
         q = f1.text_input("Suche", placeholder="Dateiname oder Beschreibung ...")
         cat_filter = f2.selectbox("Kategorie", ["Alle"] + sorted({str(r.get("kategorie", "")) for r in records if r.get("kategorie")}))
-        ext_filter = f3.selectbox("Format", ["Alle", "PDF", "MD", "DOCX", "XLSX"])
+        ext_filter = f3.selectbox("Format", ["Alle", "PDF", "MD", "DOCX", "XLSX", "PPTX"])
 
     filtered: List[Dict[str, Any]] = []
     needle = q.strip().lower()

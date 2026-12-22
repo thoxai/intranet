@@ -1,4 +1,4 @@
-"""Datei-Ablage (PDF, MD, DOCX, XLSX) mit Kategorien & automatischer Titel-Erkennung."""
+"""Datei-Ablage (PDF, MD, DOCX, XLSX, PPTX) mit Kategorien & automatischer Titel-Erkennung."""
 
 from __future__ import annotations
 
@@ -14,14 +14,15 @@ from src.config import BASE_DIR
 DOKUMENTE_DIR = BASE_DIR / "dokumente"
 INDEX_FILE = DOKUMENTE_DIR / "index.json"
 
-ALLOWED_EXTS: Tuple[str, ...] = (".pdf", ".md", ".docx", ".xlsx")
-ALLOWED_TYPES: List[str] = ["pdf", "md", "docx", "xlsx"]
+ALLOWED_EXTS: Tuple[str, ...] = (".pdf", ".md", ".docx", ".xlsx", ".pptx")
+ALLOWED_TYPES: List[str] = ["pdf", "md", "docx", "xlsx", "pptx"]
 
 MIME_MAP: Dict[str, str] = {
     ".pdf": "application/pdf",
     ".md": "text/markdown",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
 
 DEFAULT_KATEGORIEN: List[str] = [
@@ -334,7 +335,7 @@ def save_uploaded_document(
     ext = Path(safe_name).suffix.lower()
     if ext not in ALLOWED_EXTS:
         raise ValueError(
-            f"Dateiformat '{ext or '(ohne Endung)'}' wird nicht unterstützt. Erlaubt: PDF, MD, DOCX, XLSX."
+            f"Dateiformat '{ext or '(ohne Endung)'}' wird nicht unterstützt. Erlaubt: PDF, MD, DOCX, XLSX, PPTX."
         )
 
     cat_clean = (category or "").strip() or "Sonstiges"
