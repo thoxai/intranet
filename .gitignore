@@ -1,0 +1,26 @@
+# Datenbanken & lokale Daten (nicht committen!)
+data/*.csv
+data/*.json
+data/*.xlsx
+data/*.xls
+domains_data.csv
+domains_ip_cache.json
+tech_scan_results.json
+*.xlsx
+*.xls
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+
+# Secrets / Umgebung
+.env
+
+# Python / IDE
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db

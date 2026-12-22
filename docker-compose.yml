@@ -1,0 +1,59 @@
+services:
+  intranet:
+    build: .
+    container_name: intranet-app
+    restart: unless-stopped
+    ports:
+      # Ausschließlich lokal erreichbar: http://127.0.0.1:8000/intranet
+      - "127.0.0.1:8000:8000"
+    environment:
+      - INTRANET_DATA_DIR=/app/data
+      # Optional bei aktivem DB-Profil:
+      - DB_TYPE=${DB_TYPE:-none}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-intranet}
+      - POSTGRES_USER=${POSTGRES_USER:-intranet}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-}
+      - MARIADB_HOST=${MARIADB_HOST:-mariadb}
+      - MARIADB_PORT=${MARIADB_PORT:-3306}
+      - MARIADB_DATABASE=${MARIADB_DATABASE:-intranet}
+      - MARIADB_USER=${MARIADB_USER:-intranet}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:-}
+    volumes:
+      - ./data:/app/data
+
+  # Optional: starten mit  docker compose --profile postgres up -d
+  postgres:
+    image: postgres:16-alpine
+    container_name: intranet-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-intranet}
+      POSTGRES_USER: ${POSTGRES_USER:-intranet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Optional: starten mit  docker compose --profile mariadb up -d
+  mariadb:
+    image: mariadb:11.4
+    container_name: intranet-mariadb
+    profiles: ["mariadb"]
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-intranet}
+      MARIADB_USER: ${MARIADB_USER:-intranet}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-change_me_mariadb}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-change_me_root}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+volumes:
+  postgres_data:
+  mariadb_data:
