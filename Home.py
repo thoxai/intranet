@@ -37,7 +37,7 @@ def main() -> None:
         pills=pills,
     )
 
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4, c5 = st.columns(5)
     with c1:
         st.markdown(
             '<div class="tpl-card-section">'
@@ -74,6 +74,15 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         st.page_link("pages/4_Dokumente.py", label="Dokumente öffnen", icon="📁")
+    with c5:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>✅ Aufgabenliste</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Aufgaben filtern, anlegen, bearbeiten &amp; löschen inkl. Detailansicht per Klick auf den Namen.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/5_Aufgabenliste.py", label="Aufgabenliste öffnen", icon="✅")
 
     if df is None:
         st.write("")
