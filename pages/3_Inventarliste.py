@@ -369,14 +369,6 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
         besitzer_opts = sorted({v for v in df["besitzer"].unique() if v})
         sel_besitzer = c4.selectbox("Besitzer", ["Alle"] + besitzer_opts)
 
-        c5, c6, c7, c8 = st.columns(4)
-        standort_opts = sorted({v for v in df["standort"].unique() if v})
-        sel_standort = c5.selectbox("Standort", ["Alle"] + standort_opts)
-        firma_opts = sorted({v for v in df["firma"].unique() if v})
-        sel_firma = c6.selectbox("Firma", ["Alle"] + firma_opts)
-        only_missing = c7.checkbox("Nur unvollständige Daten", value=False)
-        only_expiring = c8.checkbox("Garantie / Vertrag ≤ 90 Tage", value=False)
-
     mask = pd.Series(True, index=df.index)
     if sel_kat != "Alle":
         mask &= df["kategorie"] == sel_kat
@@ -384,14 +376,6 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
         mask &= df["status"] == sel_status
     if sel_besitzer != "Alle":
         mask &= df["besitzer"] == sel_besitzer
-    if sel_standort != "Alle":
-        mask &= df["standort"] == sel_standort
-    if sel_firma != "Alle":
-        mask &= df["firma"] == sel_firma
-    if only_missing:
-        mask &= df.apply(lambda r: len(get_missing_fields(r)) > 0, axis=1)
-    if only_expiring:
-        mask &= df.apply(lambda r: (d := days_until_expiry(r)) is not None and d <= 90, axis=1)
     if q.strip():
         needle = q.strip().lower()
         search_cols = [
