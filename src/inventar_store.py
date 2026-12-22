@@ -105,7 +105,7 @@ INVENTAR_COLUMNS: List[str] = [
 
 # Empfohlene Pflicht-/Wichtigkeitsfelder für die Vollständigkeitsprüfung
 COMMON_REQUIRED: List[Tuple[str, str]] = [
-    ("geraete_id", "Geräte-ID"),
+    ("geraete_id", "Seriennummer"),
     ("kategorie", "Kategorie"),
     ("status", "Status"),
     ("hersteller", "Hersteller"),
@@ -116,13 +116,13 @@ COMMON_REQUIRED: List[Tuple[str, str]] = [
 
 CATEGORY_REQUIRED: Dict[str, List[Tuple[str, str]]] = {
     "Notebook": [
-        ("seriennummer", "Seriennummer"),
+        ("seriennummer", "ID"),
         ("kaufdatum", "Kaufdatum"),
         ("garantie_bis", "Garantie bis"),
         ("hostname", "Hostname"),
     ],
     "Smartphone": [
-        ("seriennummer", "Seriennummer"),
+        ("seriennummer", "ID"),
         ("imei", "IMEI"),
         ("kaufdatum", "Kaufdatum"),
         ("garantie_bis", "Garantie bis"),
@@ -136,24 +136,24 @@ CATEGORY_REQUIRED: Dict[str, List[Tuple[str, str]]] = {
         ("kuendigungsfrist", "Kündigungsfrist"),
     ],
     "Drucker": [
-        ("seriennummer", "Seriennummer"),
+        ("seriennummer", "ID"),
         ("ip_adresse", "IP-Adresse"),
         ("toner_modell", "Toner-Modell"),
     ],
     "Sonstige Hardware": [
-        ("seriennummer", "Seriennummer"),
+        ("seriennummer", "ID"),
         ("kaufdatum", "Kaufdatum"),
     ],
 }
 
 COLUMN_LABELS: Dict[str, str] = {
-    "geraete_id": "Geräte-ID",
+    "geraete_id": "Seriennummer",
     "kategorie": "Kategorie",
     "status": "Status",
     "bezeichnung": "Bezeichnung / Alias",
     "hersteller": "Hersteller",
     "modell": "Modell",
-    "seriennummer": "Seriennummer (S/N)",
+    "seriennummer": "ID",
     "firma": "Firma",
     "abteilung": "Abteilung",
     "standort": "Standort / Raum",
@@ -410,15 +410,15 @@ def upsert_inventar_item(
     out = normalize_inventar_df(df)
     gid = record.get("geraete_id", "").strip()
     if not gid:
-        raise ValueError("Die Geräte-ID darf nicht leer sein.")
+        raise ValueError("Die Seriennummer darf nicht leer sein.")
 
     existing_ids_lower = {v.lower(): v for v in out["geraete_id"].astype(str) if v.strip()}
     if original_id is None:
         if gid.lower() in existing_ids_lower:
-            raise ValueError(f"Die Geräte-ID '{gid}' existiert bereits. Bitte eine eindeutige ID wählen.")
+            raise ValueError(f"Die Seriennummer '{gid}' existiert bereits. Bitte eine eindeutige Nummer wählen.")
     else:
         if gid.lower() != original_id.lower() and gid.lower() in existing_ids_lower:
-            raise ValueError(f"Die Geräte-ID '{gid}' ist bereits vergeben.")
+            raise ValueError(f"Die Seriennummer '{gid}' ist bereits vergeben.")
 
     clean_rec = {c: str(record.get(c, "")).strip() for c in INVENTAR_COLUMNS}
     clean_rec["geraete_id"] = gid
@@ -475,7 +475,7 @@ def transfer_inventar_owner(
     out = normalize_inventar_df(df)
     matches = out.index[out["geraete_id"].str.lower() == geraete_id.strip().lower()].tolist()
     if not matches:
-        raise ValueError(f"Geräte-ID '{geraete_id}' nicht gefunden.")
+        raise ValueError(f"Seriennummer '{geraete_id}' nicht gefunden.")
     idx = matches[0]
     old_owner = str(out.at[idx, "besitzer"]).strip()
     new_owner_clean = new_owner.strip()
@@ -598,7 +598,7 @@ def render_inventar_sidebar() -> pd.DataFrame:
         "Inventar-CSV importieren",
         type=["csv"],
         key="inventar_csv_upload",
-        help="Semikolon-getrennte UTF-8-CSV. Bestehende Geräte-IDs werden aktualisiert, neue ergänzt.",
+        help="Semikolon-getrennte UTF-8-CSV. Bestehende Seriennummern werden aktualisiert, neue ergänzt.",
     )
     replace_mode = st.sidebar.checkbox("Bestehendes Inventar ersetzen", value=False, key="inv_replace_mode")
     if uploaded is not None:

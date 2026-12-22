@@ -858,13 +858,13 @@ def _inv_build_detail_sections(row: pd.Series) -> str:
 
     # 1. Stammdaten
     base_rows = [
-        _inv_detail_row("Geräte-ID", row.get("geraete_id", "")),
+        _inv_detail_row("Seriennummer", row.get("geraete_id", "")),
         _inv_detail_row("Kategorie", "", _inv_kat_badge(kat)),
         _inv_detail_row("Status", "", _inv_status_badge(row.get("status", ""))),
         _inv_detail_row("Bezeichnung", row.get("bezeichnung", "")),
         _inv_detail_row("Hersteller", row.get("hersteller", "")),
         _inv_detail_row("Modell", row.get("modell", "")),
-        _inv_detail_row("Seriennummer (S/N)", row.get("seriennummer", "")),
+        _inv_detail_row("ID", row.get("seriennummer", "")),
         _inv_detail_row("Firma", row.get("firma", "")),
         _inv_detail_row("Abteilung", row.get("abteilung", "")),
         _inv_detail_row("Standort", row.get("standort", "")),
@@ -1090,8 +1090,8 @@ def render_inventar_table(df: pd.DataFrame, use_query_edit: bool = True) -> None
     table_html = (
         '<div class="tpl-table-wrap"><table class="tpl-table">'
         "<thead><tr>"
-        "<th>Geräte-ID</th><th>Kategorie</th><th>Status</th><th>Gerät / Tarif</th>"
-        "<th>S/N / Rufnummer</th><th>Besitzer</th><th>Vorbesitzer</th>"
+        "<th>Seriennummer</th><th>Kategorie</th><th>Status</th><th>Gerät / Tarif</th>"
+        "<th>ID / Rufnummer</th><th>Besitzer</th><th>Vorbesitzer</th>"
         "<th>Standort</th><th>Garantie / Ende</th><th>Daten</th>"
         "</tr></thead>"
         f"<tbody>{''.join(body_rows)}</tbody></table></div>"

@@ -99,7 +99,7 @@ def _render_editor_fields(
     with st.form(f"form_{fk}", clear_on_submit=False):
         st.markdown("##### Stammdaten")
         a1, a2, a3, a4 = st.columns(4)
-        geraete_id = a1.text_input("Geräte-ID *", value=suggested_id, help="Eindeutige Inventarnummer (z. B. NB-0001)")
+        geraete_id = a1.text_input("Seriennummer *", value=suggested_id, help="Eindeutige Nummer (z. B. NB-0001)")
         status_idx = STATUS_OPTIONEN.index(existing["status"]) if existing["status"] in STATUS_OPTIONEN else 0
         status = a2.selectbox("Status *", STATUS_OPTIONEN, index=status_idx)
         bezeichnung = a3.text_input("Bezeichnung / Alias", value=existing["bezeichnung"], placeholder="z. B. notebook-kca / Empfangsdrucker")
@@ -108,7 +108,7 @@ def _render_editor_fields(
         b1, b2, b3, b4 = st.columns(4)
         hersteller = b1.text_input("Hersteller", value=existing["hersteller"], placeholder="z. B. Lenovo, Apple, HP")
         modell = b2.text_input("Modell / Programmname", value=existing["modell"], placeholder="z. B. ThinkPad L590")
-        seriennummer = b3.text_input("Seriennummer (S/N)", value=existing["seriennummer"])
+        seriennummer = b3.text_input("ID", value=existing["seriennummer"])
         standort = b4.text_input("Standort / Raum", value=existing["standort"], placeholder="z. B. Harbke – Raum 2.25")
 
         st.markdown("##### Besitzer & Übergabe")
@@ -363,7 +363,7 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
 
     with st.expander("Filter", expanded=True):
         c1, c2, c3, c4 = st.columns(4)
-        q = c1.text_input("Suche", placeholder="ID, Modell, S/N, Besitzer, Rufnr. ...")
+        q = c1.text_input("Suche", placeholder="Seriennummer, Modell, ID, Besitzer, Rufnr. ...")
         sel_kat = c2.selectbox("Kategorie", ["Alle"] + KATEGORIEN)
         sel_status = c3.selectbox("Status", ["Alle"] + sorted({v for v in df["status"].unique() if v} | set(STATUS_OPTIONEN)))
         besitzer_opts = sorted({v for v in df["besitzer"].unique() if v})
@@ -401,7 +401,7 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
 
     filtered = df[mask].sort_values(["kategorie", "geraete_id"]).reset_index(drop=True)
     st.caption(
-        f"{len(filtered)} von {len(df)} Einträgen angezeigt · Klick auf eine **Geräte-ID** öffnet das editierbare Popup."
+        f"{len(filtered)} von {len(df)} Einträgen angezeigt · Klick auf eine **Seriennummer** öffnet das editierbare Popup."
     )
     render_inventar_table(filtered, use_query_edit=True)
 
@@ -465,7 +465,7 @@ def _render_transfer_tab(df: pd.DataFrame) -> None:
     item = sorted_df.iloc[sel_i]
 
     k1, k2, k3 = st.columns(3)
-    k1.metric("Geräte-ID", item["geraete_id"])
+    k1.metric("Seriennummer", item["geraete_id"])
     k2.metric("Aktueller Besitzer", item["besitzer"] or "—")
     k3.metric("Bisheriger Vorbesitzer", item["vorbesitzer"] or "—")
 
@@ -521,7 +521,7 @@ def _render_analytics_tab(df: pd.DataFrame) -> None:
         if missing:
             incomplete_rows.append(
                 {
-                    "Geräte-ID": r["geraete_id"],
+                    "Seriennummer": r["geraete_id"],
                     "Kategorie": r["kategorie"],
                     "Gerät / Tarif": f"{r['hersteller']} {r['modell']}".strip() or r["tarif"] or r["bezeichnung"] or "-",
                     "Besitzer": r["besitzer"] or "-",
@@ -557,7 +557,7 @@ def _render_analytics_tab(df: pd.DataFrame) -> None:
             raw_date = r["vertragsende"] if kat == "Handyvertrag" else r["garantie_bis"]
             expiring.append(
                 {
-                    "Geräte-ID": r["geraete_id"],
+                    "Seriennummer": r["geraete_id"],
                     "Kategorie": kat,
                     "Gerät / Tarif": f"{r['hersteller']} {r['modell']}".strip() or r["tarif"] or r["bezeichnung"] or "-",
                     "Besitzer": r["besitzer"] or "-",
@@ -603,7 +603,7 @@ def main() -> None:
     ]
     render_header(
         "IT-Inventarliste",
-        "Notebooks, Smartphones, Handyverträge, Drucker & Hardware – Klick auf eine Geräte-ID öffnet das editierbare Popup",
+        "Notebooks, Smartphones, Handyverträge, Drucker & Hardware – Klick auf eine Seriennummer öffnet das editierbare Popup",
         pills=pills,
     )
 

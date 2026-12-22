@@ -60,7 +60,7 @@ def main() -> None:
         st.markdown(
             '<div class="tpl-card-section">'
             "<h3>💻 IT-Inventarliste</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Notebooks, Smartphones, Handyverträge, Drucker &amp; Hardware inkl. Geräte-ID, Besitzer &amp; Vorbesitzer.</p>'
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Notebooks, Smartphones, Handyverträge, Drucker &amp; Hardware inkl. Seriennummer, Besitzer &amp; Vorbesitzer.</p>'
             "</div>",
             unsafe_allow_html=True,
         )
