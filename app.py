@@ -5,12 +5,13 @@ Weitere Unterseiten einfach im Ordner ./pages/ anlegen (z. B. 3_NeueSeite.py).
 
 import streamlit as st
 
+from src.config import FAVICON_PATH
 from src.data_loader import load_domain_context, show_no_data_hint
 from src.theme import apply_theme, render_header
 
 
 def main() -> None:
-    st.set_page_config(page_title="intranet – Startseite", page_icon="🌐", layout="wide")
+    st.set_page_config(page_title="EVENTUS Intranet – Startseite", page_icon=str(FAVICON_PATH), layout="wide")
     apply_theme()
 
     df, ip_map = load_domain_context()

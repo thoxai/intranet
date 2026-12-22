@@ -41,23 +41,58 @@ TEMPLATE_CSS = """
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
+/* Transparentes oberes Streamlit-Chrome, damit der abgerundete Header frei steht */
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
 .block-container {
     max-width: 1360px;
-    padding-top: 1.5rem;
+    padding-top: 2.25rem;
     padding-bottom: 3rem;
 }
 
-/* Sidebar */
+/* Sidebar + Markenkopf "EVENTUS Intranet" auf gleicher Höhe wie Header-Kasten */
 section[data-testid="stSidebar"] {
     background: var(--surface);
     border-right: 1px solid var(--border);
+    box-shadow: 2px 0 12px rgba(15, 41, 66, 0.04);
+}
+div[data-testid="stSidebarHeader"] {
+    padding: 0.75rem 1rem 0.25rem 1rem;
+    min-height: 0;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {
+    padding-top: 0;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {
+    content: "EVENTUS Intranet";
+    display: flex;
+    align-items: center;
+    margin: 0.35rem 0.85rem 0.85rem 0.85rem;
+    padding: 0.95rem 1.05rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--navy), var(--accent));
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    box-shadow: 0 6px 18px rgba(15, 41, 66, 0.14);
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a {
+    border-radius: 8px;
+    margin: 0.1rem 0.5rem;
+    transition: background 0.15s ease;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a:hover {
+    background: var(--accent-light);
 }
 section[data-testid="stSidebar"] .stButton > button {
     width: 100%;
     background: var(--navy);
     color: #fff;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     font-weight: 600;
 }
 section[data-testid="stSidebar"] .stButton > button:hover {
@@ -71,11 +106,11 @@ section[data-testid="stSidebar"] .stButton > button:hover {
     background: var(--navy);
     color: #fff;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 0.84rem;
     font-weight: 600;
-    padding: 0.46rem 0.9rem;
-    transition: background 0.15s;
+    padding: 0.48rem 0.95rem;
+    transition: background 0.15s ease, transform 0.12s ease;
 }
 .stButton > button:hover,
 .stDownloadButton > button:hover {
@@ -83,19 +118,20 @@ section[data-testid="stSidebar"] .stButton > button:hover {
     color: #fff;
 }
 
-/* Header-Banner */
+/* Header-Banner (modern abgerundet) */
 .tpl-header {
     background: linear-gradient(135deg, var(--navy), var(--accent));
     color: #fff;
-    padding: 1.45rem 2rem;
-    border-radius: 12px;
-    margin-bottom: 1.1rem;
+    padding: 1.5rem 2rem;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 1.15rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 1rem;
-    box-shadow: 0 2px 10px rgba(15, 41, 66, 0.10);
+    box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
 }
 .tpl-header h1 {
     font-size: 1.55rem;
@@ -115,12 +151,13 @@ section[data-testid="stSidebar"] .stButton > button:hover {
     flex-wrap: wrap;
 }
 .tpl-stat-pill {
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 8px;
-    padding: 0.45rem 0.85rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 10px;
+    padding: 0.48rem 0.9rem;
     text-align: center;
     min-width: 84px;
+    backdrop-filter: blur(4px);
 }
 .tpl-stat-pill .num {
     font-size: 1.2rem;
@@ -139,8 +176,8 @@ section[data-testid="stSidebar"] .stButton > button:hover {
 div[data-testid="stExpander"] {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(15, 41, 66, 0.04);
     overflow: hidden;
 }
 div[data-testid="stExpander"] summary p {
@@ -155,9 +192,9 @@ div[data-testid="stExpander"] summary p {
 div[data-testid="stMetric"] {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 0.9rem 1.05rem;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    border-radius: 12px;
+    padding: 0.95rem 1.1rem;
+    box-shadow: 0 4px 12px rgba(15, 41, 66, 0.04);
 }
 div[data-testid="stMetricLabel"] p {
     font-size: 0.73rem;

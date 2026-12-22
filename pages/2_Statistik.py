@@ -6,14 +6,14 @@ from typing import Dict, List
 import pandas as pd
 import streamlit as st
 
-from src.config import HOSTER_URLS
+from src.config import FAVICON_PATH, HOSTER_URLS
 from src.data_loader import load_domain_context, show_no_data_hint
 from src.theme import apply_theme, render_header
 from src.version_checks import eval_cms, eval_php
 
 
 def main() -> None:
-    st.set_page_config(page_title="Statistik – intranet", page_icon="📊", layout="wide")
+    st.set_page_config(page_title="Statistik – EVENTUS Intranet", page_icon=str(FAVICON_PATH), layout="wide")
     apply_theme()
 
     df, ip_map = load_domain_context()
