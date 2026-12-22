@@ -72,6 +72,10 @@ def _render_upload_section(all_cats: List[str]) -> None:
         if pending_cat and pending_cat in cat_options:
             st.session_state["dok_upload_cat"] = pending_cat
 
+        # Beschreibung erst vor dem Erstellen des Widgets zurücksetzen
+        if st.session_state.pop("dok_reset_desc", False):
+            st.session_state["dok_upload_desc"] = ""
+
         c_cat, c_new = st.columns([2, 1])
         selected_cat = c_cat.selectbox(
             "1. Kategorie auswählen",
@@ -135,7 +139,7 @@ def _render_upload_section(all_cats: List[str]) -> None:
                 )
                 st.session_state.pop("dok_last_detected_sig", None)
                 st.session_state.pop("dok_last_detected_cat", None)
-                st.session_state["dok_upload_desc"] = ""
+                st.session_state["dok_reset_desc"] = True
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
