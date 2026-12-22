@@ -46,6 +46,14 @@ SW-0021;Software;Im Einsatz;Fotoverwaltung und -entwicklung;Adobe;Lightroom Clas
 SW-0022;Software;Im Einsatz;Pixelbasierte Bildbearbeitung;Adobe;Photoshop;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
 SW-0023;Software;Im Einsatz;Nicht-lineare Bildbearbeitung;Adobe;Premiere;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
 SW-0024;Software;Im Einsatz;Entwürfe für Webseiten und Apps;Adobe;XD;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
-SW-0025;Software;Im Einsatz;Integrierte Entwicklungsumgebung (IDE) für (Web-) Entwicklung;Microsoft;Visual Studio Code;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022);2026-12-22 09:08
+SW-0025;Software;Im Einsatz;Code-Editor / IDE für (Web-)Entwicklung;Microsoft;Visual Studio Code;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: Kostenlos (Microsoft Software License Terms; Code-OSS: MIT-Lizenz)
+Website: https://code.visualstudio.com/
+Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022)";2026-12-22 09:41
 SW-0026;Software;Im Einsatz;Fotoverwaltung und -bearbeitung;digiKam developers team;DigiKam;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: GNU General Public Licence Version 2
 Quelle: 20220215-Softwareliste.xlsx (Stand: 15.02.2022)";2026-12-22 09:08
+SW-0027;Software;Im Einsatz;PDF-Erstellung, -Bearbeitung, -Konvertierung & virtueller PDF-Drucker;geek software GmbH;PDF24 Creator;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: Freeware (auch für kommerzielle Nutzung kostenlos)
+Website: https://www.pdf24.org/";2026-12-22 09:41
+SW-0028;Software;Im Einsatz;Container-Plattform für lokale Apps & Dienste (z. B. Intranet);Docker Inc.;Docker Desktop;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: Docker Subscription Service Agreement (kostenlos für privat & kleine Unternehmen < 250 MA und < 10 Mio. USD Umsatz; sonst kostenpflichtiges Abo prüfen)
+Website: https://www.docker.com/products/docker-desktop/";2026-12-22 09:41
+SW-0029;Software;Im Einsatz;Grafischer Git- & GitHub-Client (Versionsverwaltung);GitHub, Inc.;GitHub Desktop;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: Open Source (MIT-Lizenz, kostenlos)
+Website: https://desktop.github.com/";2026-12-22 09:41
