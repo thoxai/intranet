@@ -58,3 +58,9 @@ SW-0028;Software;Im Einsatz;Container-Plattform für lokale Apps & Dienste (z. B
 Website: https://www.docker.com/products/docker-desktop/";2026-12-22 09:41
 SW-0029;Software;Im Einsatz;Grafischer Git- & GitHub-Client (Versionsverwaltung);GitHub, Inc.;GitHub Desktop;;;;Notebook;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"Lizenz: Open Source (MIT-Lizenz, kostenlos)
 Website: https://desktop.github.com/";2026-12-22 09:41
+RFGL321NB5M;Smartphone;Im Einsatz;THE Galaxy A16;Samsung;Galaxy A16 (SM-A165F/DSB);;EVENTUS;IT;Harbke;THE;-;2026-12-22;"[{""datum"": ""2026-12-22"", ""von"": ""-"", ""an"": ""THE"", ""notiz"": ""Ersterfassung""}]";;;;;;;5C:D3:3D:4D:BF:B9;;;350811295112540;+4915153466797;HV-0001;;;;;;;;;;;;;;"IMEI 2: 359873835112548
+Bluetooth-Adresse: 5C:D3:3D:4D:BF:B8
+Telefonstatus: Offiziell
+Nennspannung/-strom: DC 9 V; 2.77 A";2026-12-22 10:06
+HV-0001;Handyvertrag;Im Einsatz;Handyvertrag THE;;;;EVENTUS;IT;Harbke;THE;-;2026-12-22;"[{""datum"": ""2026-12-22"", ""von"": ""-"", ""an"": ""THE"", ""notiz"": ""Ersterfassung""}]";;;;;;;;;;;+4915153466797;;HIGH;;;;;;;RFGL321NB5M;;;;;;"Netz/Anbieter laut Gerät: HIGH
+Tarif, Monatspreis, Vertragsende & Kündigungsfrist noch ergänzen.";2026-12-22 10:06
