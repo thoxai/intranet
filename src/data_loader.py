@@ -131,3 +131,27 @@ def show_no_data_hint() -> None:
         "Noch keine Daten vorhanden. Lade eine `domains_data.csv` links in der Seitenleiste hoch – "
         "sie wird dauerhaft in `./data/domains_data.csv` gespeichert, bis du sie manuell löschst oder aktualisierst."
     )
+
+
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def df_to_xlsx_bytes(df: pd.DataFrame, sheet_name: str = "Export") -> bytes:
+    """Exportiert ein DataFrame als sauber formatierte XLSX-Datei (Bytes)."""
+    from openpyxl.utils import get_column_letter
+
+    buf = io.BytesIO()
+    safe_sheet = (sheet_name or "Export")[:31]
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        df.to_excel(writer, index=False, sheet_name=safe_sheet)
+        ws = writer.sheets[safe_sheet]
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+        for idx, col_name in enumerate(df.columns, start=1):
+            max_len = len(str(col_name))
+            for val in df[col_name].head(200):
+                line_max = max((len(p) for p in str(val).splitlines()), default=0)
+                if line_max > max_len:
+                    max_len = line_max
+            ws.column_dimensions[get_column_letter(idx)].width = min(max_len + 3, 45)
+    return buf.getvalue()

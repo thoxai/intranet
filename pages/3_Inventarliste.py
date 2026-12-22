@@ -9,8 +9,10 @@ import pandas as pd
 import streamlit as st
 
 from src.config import FAVICON_PATH
+from src.data_loader import XLSX_MIME, df_to_xlsx_bytes
 from src.inventar_store import (
     ANSCHLUSS_OPTIONEN,
+    COLUMN_LABELS,
     INVENTAR_COLUMNS,
     KATEGORIEN,
     STATUS_OPTIONEN,
@@ -405,12 +407,13 @@ def _render_overview_tab(df: pd.DataFrame) -> None:
     )
     render_inventar_table(filtered, use_query_edit=True)
 
-    csv_bytes = filtered[INVENTAR_COLUMNS].to_csv(sep=";", index=False, encoding="utf-8-sig").encode("utf-8-sig")
+    export_df = filtered[INVENTAR_COLUMNS].rename(columns=COLUMN_LABELS)
+    xlsx_bytes = df_to_xlsx_bytes(export_df, sheet_name="Inventar")
     st.download_button(
-        label="Gefilterte Inventarliste exportieren (CSV)",
-        data=csv_bytes,
-        file_name="inventar_export.csv",
-        mime="text/csv",
+        label="Gefilterte Liste als XLSX exportieren",
+        data=xlsx_bytes,
+        file_name="inventar_export.xlsx",
+        mime=XLSX_MIME,
     )
 
 

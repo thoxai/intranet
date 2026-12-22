@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from src.config import FAVICON_PATH
-from src.data_loader import load_domain_context, show_no_data_hint
+from src.data_loader import XLSX_MIME, df_to_xlsx_bytes, load_domain_context, show_no_data_hint
 from src.theme import apply_theme, render_domain_table, render_header
 
 
@@ -86,12 +86,12 @@ def main() -> None:
     render_domain_table(filtered)
 
     export_cols = [c for c in df.columns if not c.startswith("_")]
-    csv_bytes = filtered[export_cols].to_csv(sep=";", index=False, encoding="utf-8-sig").encode("utf-8-sig")
+    xlsx_bytes = df_to_xlsx_bytes(filtered[export_cols], sheet_name="Domains")
     st.download_button(
-        label="Gefilterte CSV exportieren",
-        data=csv_bytes,
-        file_name="domains_export.csv",
-        mime="text/csv",
+        label="Gefilterte Liste als XLSX exportieren",
+        data=xlsx_bytes,
+        file_name="domains_export.xlsx",
+        mime=XLSX_MIME,
     )
 
 
