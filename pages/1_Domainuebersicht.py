@@ -5,7 +5,7 @@ import streamlit as st
 
 from src.config import FAVICON_PATH
 from src.data_loader import load_domain_context, show_no_data_hint
-from src.theme import apply_theme, render_detail_card, render_domain_table, render_header
+from src.theme import apply_theme, render_domain_table, render_header
 
 
 def main() -> None:
@@ -78,11 +78,11 @@ def main() -> None:
     with header_slot:
         render_header(
             "Domainübersicht 2026",
-            "Interaktive Filteransicht – wähle unten eine Domain für die Technologie-Detailansicht",
+            "Interaktive Filteransicht – Klick auf ein CMS öffnet die Technologie-Detailansicht",
             pills=pills,
         )
 
-    # Gestylte HTML-Tabelle exakt im Vorlagen-Design
+    # Gestylte HTML-Tabelle exakt im Vorlagen-Design (Klick auf CMS öffnet Modal-Popup)
     render_domain_table(filtered)
 
     export_cols = [c for c in df.columns if not c.startswith("_")]
@@ -93,14 +93,6 @@ def main() -> None:
         file_name="domains_export.csv",
         mime="text/csv",
     )
-
-    if filtered.empty:
-        return
-
-    st.write("")
-    labels = [f"{r['domain']}  ({r['typ']} · {r['firma']})" for _, r in filtered.iterrows()]
-    choice = st.selectbox("Technologie-Detailansicht (Wappalyzer-Stil) – Domain wählen", labels)
-    render_detail_card(filtered.iloc[labels.index(choice)])
 
 
 if __name__ == "__main__":

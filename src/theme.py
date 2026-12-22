@@ -273,28 +273,122 @@ div[data-testid="stMetricValue"] {
     display: inline-flex;
     align-items: center;
     background: var(--accent-light);
-    color: var(--accent);
+    color: var(--accent) !important;
     border: 1px solid #b8dfd9;
-    padding: 0.2rem 0.6rem;
+    padding: 0.22rem 0.6rem;
     border-radius: 6px;
-    font-size: 0.79rem;
+    font-size: 0.78rem;
     font-weight: 600;
     white-space: nowrap;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.tpl-cms-pill:hover {
+    background: var(--accent);
+    color: #fff !important;
+    border-color: var(--accent);
+    text-decoration: none !important;
 }
 .tpl-cms-pill.cms-warn {
     background: var(--warn-bg);
-    color: var(--warn-text);
+    color: var(--warn-text) !important;
     border-color: #fcd34d;
+}
+.tpl-cms-pill.cms-warn:hover {
+    background: #f59e0b;
+    color: #fff !important;
+    border-color: #f59e0b;
 }
 .tpl-cms-pill.cms-err {
     background: var(--err-bg);
-    color: var(--err-text);
+    color: var(--err-text) !important;
     border-color: #fca5a5;
+}
+.tpl-cms-pill.cms-err:hover {
+    background: #dc2626;
+    color: #fff !important;
+    border-color: #dc2626;
 }
 .tpl-cms-pill.scan-only {
     background: #f1f5f9;
-    color: #334155;
+    color: #334155 !important;
     border-color: #cbd5e1;
+}
+.tpl-cms-pill.scan-only:hover {
+    background: var(--navy);
+    color: #fff !important;
+    border-color: var(--navy);
+}
+
+/* Modal-Popup (reines CSS :target, öffnet sofort bei Klick auf CMS) */
+.tpl-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 41, 66, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999999;
+    padding: 1rem;
+    backdrop-filter: blur(2px);
+}
+.tpl-modal-backdrop:target {
+    display: flex;
+}
+.tpl-modal-bg-close {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    cursor: default;
+}
+.tpl-modal-dialog {
+    position: relative;
+    z-index: 2;
+    background: #fff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 580px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    animation: tplPop 0.16s ease-out;
+}
+@keyframes tplPop {
+    from { transform: scale(0.96); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+.tpl-modal-x {
+    color: #fff !important;
+    text-decoration: none !important;
+    font-size: 1.55rem;
+    line-height: 1;
+    padding: 0 0.25rem;
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+}
+.tpl-modal-x:hover {
+    opacity: 1;
+}
+.tpl-modal-footer {
+    padding: 0.8rem 1.25rem;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.tpl-modal-footer a {
+    color: #0563c1 !important;
+    font-weight: 600;
+    text-decoration: none !important;
+}
+.tpl-modal-footer a:hover {
+    text-decoration: underline !important;
 }
 
 /* Detail-Karte (Wappalyzer-Modal-Stil) */
@@ -319,13 +413,14 @@ div[data-testid="stMetricValue"] {
 .tpl-modal-header h2 {
     font-size: 1.05rem;
     font-weight: 700;
-    margin: 0;
+    margin: 0 !important;
+    padding: 0 !important;
     color: #fff;
 }
 .tpl-modal-header .sub {
     font-size: 0.78rem;
     color: #cbd5e1;
-    margin-top: 0.1rem;
+    margin-top: 0.12rem;
 }
 .tpl-modal-header a {
     color: #a7f3d0;
@@ -334,7 +429,7 @@ div[data-testid="stMetricValue"] {
     font-size: 0.84rem;
 }
 .tpl-modal-header a:hover { text-decoration: underline; }
-.tpl-modal-body { padding: 1.15rem 1.25rem; }
+.tpl-modal-body { padding: 1.15rem 1.25rem; overflow-y: auto; }
 
 .tpl-tech-group { margin-bottom: 1.05rem; }
 .tpl-tech-group:last-child { margin-bottom: 0; }
@@ -475,7 +570,7 @@ def _level_badge(status_obj: Dict[str, str]) -> str:
     return f'<span class="tpl-badge {cls}" title="{_esc(status_obj.get("note", ""))}">{_esc(status_obj.get("label", "-"))}</span>'
 
 
-def _cms_pill(row: pd.Series) -> str:
+def _cms_pill(row: pd.Series, modal_id: Optional[str] = None) -> str:
     cms = row.get("cms", "-")
     has_cms = bool(cms and cms not in ("-", "Keine Inhalte"))
     cms_st = eval_cms(cms, row.get("cms_version", ""))
@@ -487,65 +582,26 @@ def _cms_pill(row: pd.Series) -> str:
     for name, st_obj in ((cms if has_cms else "CMS", cms_st), ("PHP", php_st), ("MySQL", mysql_st)):
         if st_obj["level"] != "unknown" and st_obj["label"] != "-":
             tip_parts.append(f"{name}: {st_obj['label']}")
-    tip = " | ".join(tip_parts) if tip_parts else "Details unten auswählen"
+    tip = " | ".join(tip_parts) if tip_parts else "Details anzeigen"
     has_scan = bool(row.get("http_status") or row.get("technologies") or row.get("scan_error"))
     if has_cms:
-        return f'<span class="tpl-cms-pill{state_cls}" title="{_esc(tip)}">{_esc(cms)}</span>'
-    if has_scan:
-        return f'<span class="tpl-cms-pill scan-only{state_cls}" title="{_esc(tip)}">Scan-Info</span>'
-    return '<span class="tpl-dash">-</span>'
+        label = _esc(cms)
+        cls = f"tpl-cms-pill{state_cls}"
+    elif has_scan:
+        label = "Scan-Info"
+        cls = f"tpl-cms-pill scan-only{state_cls}"
+    else:
+        return '<span class="tpl-dash">-</span>'
+    if modal_id:
+        return f'<a href="#{_esc(modal_id)}" target="_self" class="{cls}" title="{_esc(tip)}">{label}</a>'
+    return f'<span class="{cls}" title="{_esc(tip)}">{label}</span>'
 
 
-def render_domain_table(df: pd.DataFrame) -> None:
-    if df.empty:
-        st.markdown(
-            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Einträge entsprechen den aktuellen Filtern.</div></div>',
-            unsafe_allow_html=True,
-        )
-        return
-
-    body_rows = []
-    for _, r in df.iterrows():
-        typ = r.get("typ", "Intern")
-        typ_cls = "b-intern" if typ == "Intern" else ("b-extern" if typ == "Extern" else "b-alt")
-        hoster = r.get("hoster", "")
-        if not hoster or hoster in ("Unbekannt", "-"):
-            hoster_html = '<span class="tpl-dash">-</span>'
-        else:
-            h_url = r.get("webspace_url") or HOSTER_URLS.get(hoster, "")
-            hoster_html = f'<a href="{_esc(h_url)}" target="_blank" rel="noopener">{_esc(hoster)}</a>' if h_url else _esc(hoster)
-        body_rows.append(
-            f"<tr>"
-            f'<td><span class="tpl-badge {typ_cls}">{_esc(typ)}</span></td>'
-            f"<td>{_esc(r.get('firma', '-'))}</td>"
-            f'<td><a href="{_esc(r.get("url", "#"))}" target="_blank" rel="noopener">{_esc(r.get("domain", ""))}</a></td>'
-            f"<td>{_status_badge(r.get('status', '-'))}</td>"
-            f"<td>{_reg_badge(r.get('registrierung', '-'))}</td>"
-            f"<td>{_cms_pill(r)}</td>"
-            f"<td>{hoster_html}</td>"
-            f"<td>{_esc(r.get('admin', '-'))}</td>"
-            f"<td>{_reach_badge(r.get('erreichbarkeit', '-'))}</td>"
-            f"</tr>"
-        )
-
-    table_html = (
-        '<div class="tpl-table-wrap"><table class="tpl-table">'
-        "<thead><tr>"
-        "<th>Typ</th><th>Firma</th><th>Domain / Subdomain</th>"
-        "<th>Status</th><th>Register</th><th>CMS &amp; Version</th>"
-        "<th>Hoster</th><th>Admin Name</th><th>Erreichbarkeit</th>"
-        "</tr></thead>"
-        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
-    )
-    st.markdown(table_html, unsafe_allow_html=True)
-
-
-def render_detail_card(row: pd.Series) -> None:
+def _build_detail_sections(row: pd.Series) -> str:
     cms_st = eval_cms(row.get("cms", ""), row.get("cms_version", ""))
     php_st = eval_php(row.get("php_version", ""))
     mysql_st = eval_mysql(row.get("mysql_version", ""))
     cms_name = row.get("cms") if row.get("cms") not in ("", "-") else "CMS"
-    target_url = row.get("final_url") or row.get("url") or "#"
 
     sections = [
         f"""
@@ -655,14 +711,93 @@ def render_detail_card(row: pd.Series) -> None:
         </div>
         """
     )
+    return "".join(line.strip() for s in sections for line in s.splitlines())
 
+
+def _render_modal_html(row: pd.Series, modal_id: str) -> str:
+    target_url = row.get("final_url") or row.get("url") or "#"
+    body_html = _build_detail_sections(row)
+    return (
+        f'<div id="{_esc(modal_id)}" class="tpl-modal-backdrop">'
+        '<a href="#_" class="tpl-modal-bg-close" aria-label="Schließen"></a>'
+        '<div class="tpl-modal-dialog">'
+        '<div class="tpl-modal-header">'
+        f'<div><h2>{_esc(row.get("domain", ""))}</h2><div class="sub">{_esc(row.get("firma", "-"))}</div></div>'
+        '<a href="#_" class="tpl-modal-x" aria-label="Schließen">&times;</a>'
+        '</div>'
+        f'<div class="tpl-modal-body">{body_html}</div>'
+        '<div class="tpl-modal-footer">'
+        '<span>Klick auf &times; oder außerhalb schließt das Fenster</span>'
+        f'<a href="{_esc(target_url)}" target="_blank" rel="noopener">Website öffnen &rarr;</a>'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
+
+
+def render_domain_table(df: pd.DataFrame) -> None:
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Einträge entsprechen den aktuellen Filtern.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    body_rows = []
+    modals_html = []
+    for idx, (_, r) in enumerate(df.iterrows()):
+        typ = r.get("typ", "Intern")
+        typ_cls = "b-intern" if typ == "Intern" else ("b-extern" if typ == "Extern" else "b-alt")
+        hoster = r.get("hoster", "")
+        if not hoster or hoster in ("Unbekannt", "-"):
+            hoster_html = '<span class="tpl-dash">-</span>'
+        else:
+            h_url = r.get("webspace_url") or HOSTER_URLS.get(hoster, "")
+            hoster_html = f'<a href="{_esc(h_url)}" target="_blank" rel="noopener">{_esc(hoster)}</a>' if h_url else _esc(hoster)
+
+        cms = r.get("cms", "-")
+        has_cms = bool(cms and cms not in ("-", "Keine Inhalte"))
+        has_scan = bool(r.get("http_status") or r.get("technologies") or r.get("scan_error"))
+        modal_id = f"tech-modal-{idx}" if (has_cms or has_scan) else None
+        if modal_id:
+            modals_html.append(_render_modal_html(r, modal_id))
+
+        body_rows.append(
+            f"<tr>"
+            f'<td><span class="tpl-badge {typ_cls}">{_esc(typ)}</span></td>'
+            f"<td>{_esc(r.get('firma', '-'))}</td>"
+            f'<td><a href="{_esc(r.get("url", "#"))}" target="_blank" rel="noopener">{_esc(r.get("domain", ""))}</a></td>'
+            f"<td>{_status_badge(r.get('status', '-'))}</td>"
+            f"<td>{_reg_badge(r.get('registrierung', '-'))}</td>"
+            f"<td>{_cms_pill(r, modal_id=modal_id)}</td>"
+            f"<td>{hoster_html}</td>"
+            f"<td>{_esc(r.get('admin', '-'))}</td>"
+            f"<td>{_reach_badge(r.get('erreichbarkeit', '-'))}</td>"
+            f"</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Typ</th><th>Firma</th><th>Domain / Subdomain</th>"
+        "<th>Status</th><th>Register</th><th>CMS &amp; Version</th>"
+        "<th>Hoster</th><th>Admin Name</th><th>Erreichbarkeit</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+        f"{''.join(modals_html)}"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_detail_card(row: pd.Series) -> None:
+    target_url = row.get("final_url") or row.get("url") or "#"
     card_html = (
         '<div class="tpl-modal-card">'
         f'<div class="tpl-modal-header">'
         f'<div><h2>{_esc(row.get("domain", ""))}</h2><div class="sub">{_esc(row.get("firma", "-"))}</div></div>'
         f'<a href="{_esc(target_url)}" target="_blank" rel="noopener">Website öffnen &rarr;</a>'
         f'</div>'
-        f'<div class="tpl-modal-body">{"".join(sections)}</div>'
+        f'<div class="tpl-modal-body">{_build_detail_sections(row)}</div>'
         '</div>'
     )
     st.markdown(card_html, unsafe_allow_html=True)
