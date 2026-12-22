@@ -1,5 +1,5 @@
 @echo off
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo Starte lokales Docker-Projekt "intranet" unter http://127.0.0.1:8000/intranet ...
 docker compose up --build -d

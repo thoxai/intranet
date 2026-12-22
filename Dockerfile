@@ -9,7 +9,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py tech_scan.py ./
+COPY app.py ./
+COPY pages/ ./pages/
+COPY src/ ./src/
 RUN mkdir -p /app/data
 
 EXPOSE 8000

@@ -1,54 +1,45 @@
 # intranet – Domainübersicht 2026 (Lokales Docker-Projekt)
 
-Rein Python-/Streamlit-basiertes Intranet-Dashboard für die Domainübersicht und Tech-Scan-Auswertung.  
+Rein Python-/Streamlit-basiertes Intranet-Dashboard mit modularer Ordnerstruktur für weitere Unterseiten.  
 Läuft **ausschließlich lokal** im Docker-Container unter:
 
 **`http://127.0.0.1:8000/intranet`**
 
 > **Hinweis:** Dieses Repository enthält bewusst **keine Datenbank und keine echten Domain-/Scan-Daten**. Lokale Dateien unter `data/` sowie `.env`, `*.csv`, `*.json`, `*.xlsx` und `*.db` sind per `.gitignore` ausgeschlossen.
 
-## Enthalten
-- `app.py` – Streamlit-Dashboard (**Domainübersicht** inkl. Ampel-Status & Detailansicht sowie **Statistik**)
-- `tech_scan.py` – Python-Scanner (`python-Wappalyzer`, SSL-/HTTP-Fallback, Versions- & Plugin-Prüfung)
-- `Dockerfile` & `docker-compose.yml` – Lokales Docker-Setup (gebunden an `127.0.0.1:8000`, Pfad `/intranet`)
-- `start.bat` / `start.sh` – Schnellstart für Windows bzw. Linux/macOS
-- `requirements.txt` – Python-Abhängigkeiten (optional vorbereitete Kommentare für PostgreSQL / MariaDB)
-- `.env.example` – Konfigurationsvorlage für optionale Datenbank-Profile
-
-## Starten (ohne Datenbank)
-
-### Windows
-Doppelklick auf `start.bat` (erfordert Docker Desktop).
-
-### Linux / macOS / Terminal
-```bash
-docker compose up --build -d
-# oder: ./start.sh
+## Ordnerstruktur
+```text
+intranet/
+├── app.py                     # Startseite / Einstiegspunkt
+├── pages/                     # Streamlit-Unterseiten (weitere einfach als 3_...py ergänzen)
+│   ├── 1_Domainuebersicht.py  # Filter, Ampel-Status & Detailansicht
+│   └── 2_Statistik.py         # Hoster, CMS, Versions-Warnungen & IP-Cluster
+├── src/                       # Gemeinsame Python-Funktionen & Module
+│   ├── __init__.py
+│   ├── config.py              # Pfade, DATA_DIR, HOSTER_URLS
+│   ├── data_loader.py         # CSV-/IP-Cache-Laden & Upload-State
+│   ├── version_checks.py      # PHP-, MySQL-/MariaDB- & CMS-Ampel
+│   └── tech_scan.py           # Automatisierter Wappalyzer-Tech-Scanner
+├── scripts/                   # Start-Skripte
+│   ├── start.bat              # Windows (Docker Compose starten & Browser öffnen)
+│   └── start.sh               # Linux / macOS
+├── docs/                      # Dokumentation
+│   ├── setup.md               # Installation, Start & Daten einbinden
+│   ├── datenbank.md           # Optionale Profile für PostgreSQL & MariaDB
+│   └── neue_unterseiten.md    # Anleitung zum Hinzufügen weiterer Unterseiten
+├── data/                      # Lokale Daten (nicht im Git, nur .gitkeep)
+├── Dockerfile
+├── docker-compose.yml         # Gebunden an 127.0.0.1:8000/intranet
+├── requirements.txt
+├── .env.example
+└── .gitignore
 ```
 
-Stoppen:
-```bash
-docker compose down
-```
+## Schnellstart
+- **Windows:** Doppelklick auf `scripts\start.bat`
+- **Linux / macOS:** `./scripts/start.sh` (oder `docker compose up --build -d`)
 
-## Daten einbinden (lokal, nicht im Repo)
-Entweder:
-1. Deine lokale `domains_data.csv` (und optional `domains_ip_cache.json`) in den Ordner `./data/` legen und in der Seitenleiste **„Daten neu laden“** klicken, **oder**
-2. die `domains_data.csv` direkt in der Seitenleiste über den **CSV-Upload** laden.
-
-## Optionale Datenbank-Profile (PostgreSQL / MariaDB)
-Standardmäßig startet **keine** Datenbank. Bei Bedarf einfach `.env.example` nach `.env` kopieren, Passwörter setzen und das gewünschte Profil aktivieren:
-
-### Mit PostgreSQL 16
-```bash
-cp .env.example .env
-docker compose --profile postgres up --build -d
-```
-
-### Mit MariaDB 11.4 LTS
-```bash
-cp .env.example .env
-docker compose --profile mariadb up --build -d
-```
-
-*(Die Ports `5432` bzw. `3306` sind ebenfalls ausschließlich an `127.0.0.1` gebunden. In `requirements.txt` sind die Treiber `psycopg[binary]` und `pymysql` bereits kommentiert vorbereitet.)*
+Weitere Details findest du in:
+- [docs/setup.md](docs/setup.md)
+- [docs/datenbank.md](docs/datenbank.md)
+- [docs/neue_unterseiten.md](docs/neue_unterseiten.md)
