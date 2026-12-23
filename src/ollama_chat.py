@@ -297,18 +297,54 @@ def _get_model_avatar(model_name: str | None) -> Tuple[str, str, str]:
 
 
 def _format_inline_markdown(line: str) -> str:
-    """Formatiert Inline-Markdown (bereits HTML-escaped): `code`, **fett**, __fett__, *kursiv*."""
+    """Formatiert Inline-Markdown (bereits HTML-escaped): `code`, Links, **fett**, __fett__, *kursiv*."""
+    placeholders: List[str] = []
+
+    def _stash(html_snippet: str) -> str:
+        idx = len(placeholders)
+        placeholders.append(html_snippet)
+        return f"\x00PH{idx}\x00"
+
     # Inline-Code `...`
     s = re.sub(
         r"`([^`\n]+)`",
-        r'<code style="background:rgba(15,41,66,0.08);padding:0.08rem 0.3rem;border-radius:4px;font-size:0.88em;">\1</code>',
+        lambda m: _stash(
+            f'<code style="background:rgba(15,41,66,0.08);padding:0.08rem 0.3rem;border-radius:4px;font-size:0.88em;">{m.group(1)}</code>'
+        ),
         line,
     )
+    # Markdown-Links [Text](https://...)
+    s = re.sub(
+        r"\[([^\[\]\n]+)\]\((https?://[^\s<>\")]+)\)",
+        lambda m: _stash(
+            f'<a href="{m.group(2)}" target="_blank" rel="noopener noreferrer" '
+            f'style="color:#0f766e;text-decoration:underline;">{m.group(1)}</a>'
+        ),
+        s,
+    )
+    # Reine URLs http(s)://...
+    def _linkify_url(m: re.Match[str]) -> str:
+        url = m.group(0)
+        trailing = ""
+        while url and url[-1] in ".,;:!?)":
+            trailing = url[-1] + trailing
+            url = url[:-1]
+        if not url:
+            return m.group(0)
+        return _stash(
+            f'<a href="{url}" target="_blank" rel="noopener noreferrer" '
+            f'style="color:#0f766e;text-decoration:underline;">{url}</a>'
+        ) + trailing
+
+    s = re.sub(r"https?://[^\s<>\"]+", _linkify_url, s)
     # Fett **...** und __...__
     s = re.sub(r"\*\*([^\n]+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"__([^\n]+?)__", r"<strong>\1</strong>", s)
     # Kursiv *...* (keine Aufzählungszeichen)
     s = re.sub(r"(?<!\*)\*([^\s*\n](?:[^\n*]*?[^\s*\n])?)\*(?!\*)", r"<em>\1</em>", s)
+
+    for idx, snippet in enumerate(placeholders):
+        s = s.replace(f"\x00PH{idx}\x00", snippet)
     return s
 
 
