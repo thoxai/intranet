@@ -12,6 +12,14 @@ from src.theme import apply_theme, render_header
 
 def main() -> None:
     st.set_page_config(page_title="EVENTUS Intranet – Startseite", page_icon=str(FAVICON_PATH), layout="wide")
+
+    # Datenbank-Health-Check: http://127.0.0.1:8000/intranet?health=db
+    if st.query_params.get("health") == "db":
+        from src.db import check_db_health
+
+        st.json(check_db_health())
+        return
+
     apply_theme()
 
     df, ip_map = load_domain_context()
