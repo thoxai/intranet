@@ -11,6 +11,7 @@ from typing import Any, Dict, List
 import streamlit as st
 
 from src.config import FAVICON_PATH
+from src.db_schema import db_get_rag_stats
 from src.dokumente_store import (
     ALLOWED_TYPES,
     detect_category_from_title,
@@ -21,6 +22,7 @@ from src.dokumente_store import (
     read_document_bytes,
     save_uploaded_document,
 )
+from src.rag import SUPPORTED_RAG_EXTS, index_document, reindex_all_documents
 from src.theme import apply_theme, render_header
 
 NEW_CAT_OPTION = "+ Neue Kategorie ..."
@@ -116,15 +118,25 @@ def _render_upload_section(all_cats: List[str]) -> None:
 
         if st.button("💾 Dokument speichern", type="primary", disabled=not can_save, key="dok_save_btn"):
             try:
+                file_bytes = uploaded.getvalue()
                 rec = save_uploaded_document(
                     filename=uploaded.name,
-                    data_bytes=uploaded.getvalue(),
+                    data_bytes=file_bytes,
                     category=target_cat,
                     description=description,
                 )
-                st.session_state["dok_flash_msg"] = (
-                    f"**{rec['titel']}** wurde in Kategorie **{rec['kategorie']}** gespeichert."
-                )
+                msg = f"**{rec['titel']}** wurde in Kategorie **{rec['kategorie']}** gespeichert."
+                if str(rec.get("ext", "")).lower() in SUPPORTED_RAG_EXTS:
+                    try:
+                        with st.spinner("Dokument wird für den KI-Suchindex aufbereitet ..."):
+                            chunk_count = index_document(rec, file_bytes)
+                        if chunk_count > 0:
+                            msg += f" ({chunk_count} Textabschnitte für RAG indexiert)"
+                    except Exception as exc:
+                        st.session_state["dok_flash_warn"] = (
+                            f"Datei gespeichert, aber RAG-Indexierung fehlgeschlagen: {exc}"
+                        )
+                st.session_state["dok_flash_msg"] = msg
                 st.session_state.pop("dok_last_detected_sig", None)
                 st.session_state.pop("dok_last_detected_cat", None)
                 st.session_state["dok_reset_desc"] = True
@@ -211,6 +223,9 @@ def main() -> None:
     flash = st.session_state.pop("dok_flash_msg", None)
     if flash:
         st.success(flash)
+    flash_warn = st.session_state.pop("dok_flash_warn", None)
+    if flash_warn:
+        st.warning(flash_warn)
     flash_err = st.session_state.pop("dok_flash_err", None)
     if flash_err:
         st.error(flash_err)
@@ -222,6 +237,37 @@ def main() -> None:
 
     # Upload direkt auf der Seite
     _render_upload_section(all_cats)
+
+    # Kompakter Suchindex-Bereich für lokales RAG im KI-Assistenten
+    with st.expander("🔍 Suchindex für KI-Assistent (RAG)", expanded=False):
+        try:
+            stats = db_get_rag_stats()
+            doc_cnt = int(stats.get("dokumente", 0))
+            chunk_cnt = int(stats.get("chunks", 0))
+            st.caption(
+                f"Aktuell **{doc_cnt} Dokument(e)** mit **{chunk_cnt} Textabschnitt(en)** im lokalen Suchindex "
+                f"(unterstützt: PDF, MD, DOCX, XLSX, PPTX)."
+            )
+        except Exception as exc:
+            st.warning(f"Suchindex-Status nicht erreichbar: {exc}")
+
+        if st.button("🔄 Alle Dokumente indexieren", key="dok_reindex_btn"):
+            try:
+                with st.spinner("Dokumente werden gelesen und über Ollama indexiert ..."):
+                    res = reindex_all_documents()
+                st.session_state["dok_flash_msg"] = (
+                    f"Suchindex aktualisiert: **{res['indexed_docs']} Dokument(e)**, "
+                    f"**{res['total_chunks']} Textabschnitte**"
+                    + (f", {res['skipped']} übersprungen." if res.get("skipped") else ".")
+                )
+                if res.get("errors"):
+                    st.session_state["dok_flash_warn"] = (
+                        "Einige Dateien konnten nicht indexiert werden:\n- "
+                        + "\n- ".join(res["errors"])
+                    )
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Indexierung fehlgeschlagen: {exc}")
 
     if not records:
         st.info("Noch keine Dokumente abgelegt. Lade oben deine erste PDF-, MD-, DOCX-, XLSX-, PPTX- oder ZIP-Datei hoch.")

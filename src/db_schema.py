@@ -115,11 +115,25 @@ def ensure_schema(connect_timeout: int = 5) -> None:
             row_data JSONB NOT NULL DEFAULT '{}'::jsonb
         );
     """
+    chunks_sql = """
+        CREATE TABLE IF NOT EXISTS "dokument_chunks" (
+            id BIGSERIAL PRIMARY KEY,
+            doc_id TEXT NOT NULL,
+            titel TEXT NOT NULL DEFAULT '',
+            kategorie TEXT NOT NULL DEFAULT '',
+            chunk_index INT NOT NULL DEFAULT 0,
+            chunk_text TEXT NOT NULL DEFAULT '',
+            embedding JSONB NOT NULL DEFAULT '[]'::jsonb,
+            aktualisiert_am TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_dokument_chunks_doc_id ON "dokument_chunks" (doc_id);
+    """
     with get_connection(connect_timeout=connect_timeout) as conn:
         with conn.cursor() as cur:
             cur.execute(inventar_sql)
             cur.execute(aufgaben_sql)
             cur.execute(domains_sql)
+            cur.execute(chunks_sql)
         conn.commit()
 
 
@@ -313,6 +327,81 @@ def db_replace_domains(df: pd.DataFrame) -> None:
                     records,
                 )
         conn.commit()
+
+
+# --- Dokumente-RAG CRUD ---
+
+def db_replace_document_chunks(doc_id: str, rows: List[Dict[str, Any]]) -> None:
+    """Ersetzt alle Chunks & Embeddings eines Dokuments atomar in PostgreSQL."""
+    ensure_schema()
+    records: List[Tuple[str, str, str, int, str, str, str]] = [
+        (
+            str(r.get("doc_id", doc_id)),
+            str(r.get("titel", "")),
+            str(r.get("kategorie", "")),
+            int(r.get("chunk_index", 0)),
+            str(r.get("chunk_text", "")),
+            json.dumps(r.get("embedding", [])),
+            str(r.get("aktualisiert_am", "")),
+        )
+        for r in rows
+    ]
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute('DELETE FROM "dokument_chunks" WHERE doc_id = %s;', (doc_id,))
+            if records:
+                cur.executemany(
+                    'INSERT INTO "dokument_chunks" '
+                    '(doc_id, titel, kategorie, chunk_index, chunk_text, embedding, aktualisiert_am) '
+                    'VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s);',
+                    records,
+                )
+        conn.commit()
+
+
+def db_delete_document_chunks(doc_id: str) -> None:
+    ensure_schema()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute('DELETE FROM "dokument_chunks" WHERE doc_id = %s;', (doc_id,))
+        conn.commit()
+
+
+def db_load_all_document_chunks() -> List[Dict[str, Any]]:
+    ensure_schema()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                'SELECT doc_id, titel, kategorie, chunk_index, chunk_text, embedding, aktualisiert_am '
+                'FROM "dokument_chunks" ORDER BY doc_id, chunk_index;'
+            )
+            rows = cur.fetchall()
+    out: List[Dict[str, Any]] = []
+    for r in rows:
+        emb = r[5] if isinstance(r[5], list) else json.loads(r[5] or "[]")
+        out.append(
+            {
+                "doc_id": r[0],
+                "titel": r[1],
+                "kategorie": r[2],
+                "chunk_index": int(r[3]),
+                "chunk_text": r[4],
+                "embedding": emb,
+                "aktualisiert_am": r[6],
+            }
+        )
+    return out
+
+
+def db_get_rag_stats() -> Dict[str, int]:
+    ensure_schema()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute('SELECT COUNT(DISTINCT doc_id), COUNT(*) FROM "dokument_chunks";')
+            row = cur.fetchone()
+    if not row:
+        return {"docs": 0, "chunks": 0}
+    return {"docs": int(row[0] or 0), "chunks": int(row[1] or 0)}
 
 
 # --- Statistik, Migration & Backup-Sync ---

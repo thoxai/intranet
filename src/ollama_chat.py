@@ -204,23 +204,61 @@ MODEL_LABELS: Dict[str, str] = {
 def ask_ollama(
     question: str,
     use_db: bool = True,
+    use_docs: bool = False,
     model_override: str | None = None,
-) -> Tuple[str, List[str]]:
-    """Sendet die Anfrage (optional inkl. Projekt-DB-Kontext) an lokales Ollama."""
+) -> Tuple[str, List[str], List[str]]:
+    """Sendet die Anfrage (optional inkl. Projekt-DB- & Dokument-RAG-Kontext) an lokales Ollama."""
     urls, default_model = get_ollama_config()
     model = (model_override or default_model).strip() or DEFAULT_OLLAMA_MODEL
     used_tables: List[str] = []
+    used_docs: List[str] = []
+    context_blocks: List[str] = []
 
     if use_db:
         db_context, used_tables = build_project_db_context(question)
+        context_blocks.append(
+            f"--- PROJEKTDATEN (Tabellen: {', '.join(ALLOWED_PROJECT_TABLES)}) ---\n"
+            f"{db_context}\n--- ENDE PROJEKTDATEN ---"
+        )
+
+    if use_docs:
+        from src.rag import search_documents
+
+        hits = search_documents(question, top_k=4)
+        if hits:
+            doc_lines: List[str] = []
+            for idx, hit in enumerate(hits, start=1):
+                titel = str(hit.get("titel", "Unbekannt")).strip()
+                kategorie = str(hit.get("kategorie", "")).strip()
+                score = hit.get("score", 0.0)
+                snippet = str(hit.get("chunk_text", "")).strip()
+                header = f"[{idx}] {titel}"
+                if kategorie:
+                    header += f" (Kategorie: {kategorie}, Relevanz: {score:.2f})"
+                doc_lines.append(f"{header}\n{snippet}")
+                if titel and titel not in used_docs:
+                    used_docs.append(titel)
+            context_blocks.append(
+                "--- DOKUMENTEN-AUSZÜGE ---\n"
+                + "\n\n".join(doc_lines)
+                + "\n--- ENDE DOKUMENTEN-AUSZÜGE ---"
+            )
+        else:
+            context_blocks.append(
+                "--- DOKUMENTEN-AUSZÜGE ---\n"
+                "Keine passenden Textabschnitte im Suchindex gefunden.\n"
+                "--- ENDE DOKUMENTEN-AUSZÜGE ---"
+            )
+
+    if context_blocks:
         full_prompt = (
             "Du bist ein hilfreicher Assistent im EVENTUS-Intranet. "
             "Antworte präzise und auf Deutsch. "
             "Nutze ausschließlich die folgenden schreibgeschützten Projektdaten "
-            f"(nur Tabellen: {', '.join(ALLOWED_PROJECT_TABLES)}). "
-            "Erfinde keine Daten, die nicht in den Angaben stehen.\n\n"
-            f"--- PROJEKTDATEN ---\n{db_context}\n--- ENDE PROJEKTDATEN ---\n\n"
-            f"Frage: {question}"
+            "und/oder Dokumenten-Auszüge. Erfinde keine Angaben, die nicht darin stehen. "
+            "Wenn du dich auf ein Dokument beziehst, nenne kurz seinen Titel.\n\n"
+            + "\n\n".join(context_blocks)
+            + f"\n\nFrage: {question}"
         )
     else:
         full_prompt = question
@@ -238,7 +276,11 @@ def ask_ollama(
             res.raise_for_status()
             data = res.json()
             label = MODEL_LABELS.get(model, model)
-            return str(data.get("response", "")).strip() or f"(Leere Antwort von {label}.)", used_tables
+            return (
+                str(data.get("response", "")).strip() or f"(Leere Antwort von {label}.)",
+                used_tables,
+                used_docs,
+            )
         except requests.exceptions.ConnectionError as exc:
             last_err = f"Verbindung zu `{url}` fehlgeschlagen ({exc})."
         except requests.exceptions.Timeout:
@@ -394,6 +436,7 @@ def render_chat_message(
     role: str,
     content: str,
     tables: List[str] | None = None,
+    docs: List[str] | None = None,
     model_name: str | None = None,
 ) -> None:
     """Rendert eine Chat-Nachricht mit blauem User-Icon bzw. Mistral-/Gemma-Icon."""
@@ -418,12 +461,18 @@ def render_chat_message(
         label_color = "#c2410c" if is_mistral else "#0f766e"
 
     body_html = _format_chat_markdown(content)
-    meta_html = ""
+    meta_parts: List[str] = []
     if not is_user and tables:
-        meta_html = (
-            f'<div style="font-size:0.74rem;color:#5a6d7c;margin-top:0.45rem;">'
-            f'Projektdaten genutzt: {html.escape(", ".join(tables))}</div>'
-        )
+        meta_parts.append(f'Projektdaten genutzt: {html.escape(", ".join(tables))}')
+    if not is_user and docs:
+        meta_parts.append(f'Dokumente genutzt: {html.escape(", ".join(docs))}')
+    meta_html = (
+        f'<div style="font-size:0.74rem;color:#5a6d7c;margin-top:0.45rem;">'
+        + " · ".join(meta_parts)
+        + "</div>"
+        if meta_parts
+        else ""
+    )
 
     st.markdown(
         f'<div style="display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:0.85rem;">'
@@ -477,6 +526,7 @@ def _render_chat_area(slot: Any, history: List[Dict[str, Any]]) -> None:
                         role=str(msg.get("role", "user")),
                         content=str(msg.get("content", "")),
                         tables=msg.get("tables") or None,
+                        docs=msg.get("docs") or None,
                         model_name=msg.get("model") or None,
                     )
                 st.markdown('<div id="ollama-chat-end" style="height:1px;"></div>', unsafe_allow_html=True)
@@ -487,7 +537,7 @@ def _render_chat_area(slot: Any, history: List[Dict[str, Any]]) -> None:
             '<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent</h3>'
             '<p style="color:#5a6d7c;font-size:0.9rem;margin:0;">'
             'Wähle unten zwischen <strong>Gemma</strong> und <strong>Mistral</strong> und stell deine Frage – '
-            'optional mit schreibgeschütztem Zugriff auf die Projekttabellen.'
+            'optional mit Zugriff auf die Projekttabellen oder deine abgelegten Dokumente (RAG).'
             '</p></div>',
             unsafe_allow_html=True,
         )
@@ -514,8 +564,8 @@ def render_ollama_chat_page() -> None:
     chat_area = st.empty()
     _render_chat_area(chat_area, history)
 
-    # Optionen: Modell-Auswahl (Standard: Gemma) vor Projekt-DB-Checkbox + Textlink "Chat leeren"
-    c_model, c_opt, c_clear = st.columns([1.4, 3.0, 0.8])
+    # Optionen: Modell-Auswahl (Standard: Gemma), Projekt-DB, Dokumente (RAG) + Textlink "Chat leeren"
+    c_model, c_db, c_docs, c_clear = st.columns([1.2, 2.3, 1.7, 0.7])
     default_idx = model_options.index("gemma3:4b") if "gemma3:4b" in model_options else 0
     selected_model = c_model.selectbox(
         "Modell",
@@ -527,12 +577,19 @@ def render_ollama_chat_page() -> None:
     )
     selected_label = MODEL_LABELS.get(selected_model, selected_model)
 
-    with c_opt:
+    with c_db:
         st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
         use_db = st.checkbox(
             "Projekt-DB einbeziehen (nur Inventar, Aufgaben, Domains)",
             value=False,
             key="ollama_use_db",
+        )
+    with c_docs:
+        st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
+        use_docs = st.checkbox(
+            "Dokumente einbeziehen (RAG)",
+            value=False,
+            key="ollama_use_docs",
         )
     if history:
         c_clear.markdown(
@@ -561,9 +618,15 @@ def render_ollama_chat_page() -> None:
 
         def _worker() -> None:
             try:
-                ans, tbls = ask_ollama(q, use_db=use_db, model_override=selected_model)
+                ans, tbls, used_docs = ask_ollama(
+                    q,
+                    use_db=use_db,
+                    use_docs=use_docs,
+                    model_override=selected_model,
+                )
                 result["answer"] = ans
                 result["tables"] = tbls
+                result["docs"] = used_docs
             except Exception as exc:
                 result["error"] = str(exc)
 
@@ -586,6 +649,7 @@ def render_ollama_chat_page() -> None:
                     "role": "assistant",
                     "content": f"Fehler: {result['error']}",
                     "tables": [],
+                    "docs": [],
                     "model": selected_model,
                 }
             )
@@ -595,6 +659,7 @@ def render_ollama_chat_page() -> None:
                     "role": "assistant",
                     "content": result.get("answer", ""),
                     "tables": result.get("tables", []),
+                    "docs": result.get("docs", []),
                     "model": selected_model,
                 }
             )

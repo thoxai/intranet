@@ -6,6 +6,9 @@ python-Wappalyzer>=0.3.1
 setuptools<81
 psycopg[binary]>=3.1.0
 python-dotenv>=1.0.0
+pypdf>=4.0.0
+python-docx>=1.1.0
+python-pptx>=1.0.0
 
 # Optional für spätere weitere Datenbank-Anbindung:
 # pymysql>=1.1.0           # MariaDB / MySQL
