@@ -412,26 +412,51 @@ def render_ollama_chat_page() -> None:
     )
 
     if prompt and prompt.strip():
+        import threading
+        import time
+
         q = prompt.strip()
         st.session_state["ollama_chat_history"].append({"role": "user", "content": q})
-        with st.spinner(f"{selected_label} denkt nach..."):
+
+        result: Dict[str, Any] = {}
+
+        def _worker() -> None:
             try:
-                answer, used_tables = ask_ollama(q, use_db=use_db, model_override=selected_model)
-                st.session_state["ollama_chat_history"].append(
-                    {
-                        "role": "assistant",
-                        "content": answer,
-                        "tables": used_tables,
-                        "model": selected_model,
-                    }
-                )
+                ans, tbls = ask_ollama(q, use_db=use_db, model_override=selected_model)
+                result["answer"] = ans
+                result["tables"] = tbls
             except Exception as exc:
-                st.session_state["ollama_chat_history"].append(
-                    {
-                        "role": "assistant",
-                        "content": f"Fehler: {exc}",
-                        "tables": [],
-                        "model": selected_model,
-                    }
-                )
+                result["error"] = str(exc)
+
+        thread = threading.Thread(target=_worker, daemon=True)
+        status_placeholder = st.empty()
+        start = time.monotonic()
+        thread.start()
+
+        while thread.is_alive():
+            elapsed = int(time.monotonic() - start)
+            status_placeholder.info(f"⏳ {selected_label} denkt nach... {elapsed} s")
+            time.sleep(0.25)
+
+        thread.join()
+        status_placeholder.empty()
+
+        if "error" in result:
+            st.session_state["ollama_chat_history"].append(
+                {
+                    "role": "assistant",
+                    "content": f"Fehler: {result['error']}",
+                    "tables": [],
+                    "model": selected_model,
+                }
+            )
+        else:
+            st.session_state["ollama_chat_history"].append(
+                {
+                    "role": "assistant",
+                    "content": result.get("answer", ""),
+                    "tables": result.get("tables", []),
+                    "model": selected_model,
+                }
+            )
         st.rerun()
