@@ -59,17 +59,35 @@ def load_csv(path_str: str, mtime: float) -> pd.DataFrame:
 
 
 def _save_uploaded_csv(raw_bytes: bytes) -> None:
-    """Validiert und speichert die hochgeladene CSV dauerhaft unter data/domains_data.csv."""
-    # Kurze Validierung, damit keine kaputte Datei eine gültige CSV überschreibt
+    """Validiert, speichert in PostgreSQL und sichert die hochgeladene CSV als Backup unter data/domains_data.csv."""
+    from src.db_schema import db_replace_domains
+
     test_df = pd.read_csv(io.BytesIO(raw_bytes), sep=";", dtype=str, encoding="utf-8-sig")
     if test_df.empty or "domain" not in {str(c).strip().lower() for c in test_df.columns}:
         raise ValueError("CSV ist leer oder enthält keine Spalte 'domain' (Semikolon-getrennt erwartet).")
 
+    db_replace_domains(test_df.fillna(""))
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = PERSISTED_CSV.with_suffix(".csv.tmp")
     tmp_path.write_bytes(raw_bytes)
     tmp_path.replace(PERSISTED_CSV)
     st.cache_data.clear()
+
+
+@st.cache_data(ttl=15)
+def _load_domains_from_db_cached() -> Optional[pd.DataFrame]:
+    from src.db_schema import db_load_domains, db_replace_domains
+
+    df = db_load_domains()
+    csv_path = PERSISTED_CSV if PERSISTED_CSV.exists() else find_data_file("domains_data.csv")
+    if df.empty and csv_path.exists():
+        seed_df = pd.read_csv(csv_path, sep=";", dtype=str, encoding="utf-8-sig").fillna("")
+        if not seed_df.empty:
+            db_replace_domains(seed_df)
+            df = db_load_domains()
+    if df.empty:
+        return None
+    return _normalize_df(df)
 
 
 @st.cache_data(ttl=300)
@@ -86,10 +104,8 @@ def load_ip_cache(path_str: str) -> Dict[str, str]:
 
 def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
     """
-    Lädt Domaindaten für die aktuelle Streamlit-Unterseite:
-    1. Hochgeladene CSV wird dauerhaft in ./data/domains_data.csv gespeichert
-       (bleibt erhalten, bis sie manuell gelöscht oder neu hochgeladen wird).
-    2. Falls ./data/domains_data.csv existiert, wird sie automatisch geladen.
+    Lädt Domaindaten primär aus PostgreSQL (Backup/Fallback: ./data/domains_data.csv).
+    Hochgeladene CSVs werden in PostgreSQL gespeichert und als Backup-CSV gesichert.
     """
     ip_path = find_data_file("domains_ip_cache.json")
     ip_map = load_ip_cache(str(ip_path))
@@ -106,7 +122,7 @@ def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
             try:
                 _save_uploaded_csv(raw)
                 st.session_state["last_saved_csv_hash"] = digest
-                st.sidebar.success("Dauerhaft gespeichert in data/domains_data.csv")
+                st.sidebar.success("In PostgreSQL & Backup-CSV gespeichert")
             except Exception as exc:
                 st.sidebar.error(f"Speichern fehlgeschlagen: {exc}")
 
@@ -114,16 +130,24 @@ def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
     if csv_path.exists():
         mtime = csv_path.stat().st_mtime
         ts = datetime.fromtimestamp(mtime).strftime("%d.%m.%Y %H:%M")
-        st.sidebar.caption(f"Aktiv: `data/{csv_path.name}` (Stand: {ts})")
+        st.sidebar.caption(f"Quelle: PostgreSQL · Backup: `data/{csv_path.name}` ({ts})")
+    else:
+        st.sidebar.caption("Quelle: PostgreSQL")
 
     if st.sidebar.button("Neu laden", width="stretch"):
         st.cache_data.clear()
         st.rerun()
 
-    if csv_path.exists():
-        return load_csv(str(csv_path), csv_path.stat().st_mtime), ip_map
-
-    return None, ip_map
+    try:
+        df = _load_domains_from_db_cached()
+        if df is not None:
+            return df.copy(), ip_map
+        return None, ip_map
+    except Exception as db_exc:
+        st.warning(f"PostgreSQL nicht erreichbar – lese Backup-CSV (`{db_exc}`).")
+        if csv_path.exists():
+            return load_csv(str(csv_path), csv_path.stat().st_mtime), ip_map
+        return None, ip_map
 
 
 def show_no_data_hint() -> None:

@@ -129,27 +129,46 @@ def next_aufgabe_nr(df: pd.DataFrame) -> str:
     return str(max_num + 1)
 
 
-@st.cache_data(ttl=60)
-def _load_aufgaben_cached(path_str: str, mtime: float) -> pd.DataFrame:
-    _ = mtime
-    df = pd.read_csv(path_str, sep=";", dtype=str, encoding="utf-8-sig")
+@st.cache_data(ttl=15)
+def _load_aufgaben_from_db_cached() -> pd.DataFrame:
+    from src.db_schema import db_load_aufgaben, db_upsert_aufgaben_rows
+
+    df = db_load_aufgaben()
+    if df.empty and AUFGABEN_CSV.exists():
+        seed_df = pd.read_csv(AUFGABEN_CSV, sep=";", dtype=str, encoding="utf-8-sig")
+        seed_norm = normalize_aufgaben_df(seed_df)
+        if not seed_norm.empty:
+            db_upsert_aufgaben_rows(seed_norm, overwrite=False)
+            df = db_load_aufgaben()
+    return normalize_aufgaben_df(df)
+
+
+def _load_aufgaben_from_csv() -> pd.DataFrame:
+    if not AUFGABEN_CSV.exists():
+        return empty_aufgaben_df()
+    df = pd.read_csv(AUFGABEN_CSV, sep=";", dtype=str, encoding="utf-8-sig")
     return normalize_aufgaben_df(df)
 
 
 def load_aufgaben_df() -> pd.DataFrame:
-    """Lädt data/aufgaben_data.csv (oder ein leeres DataFrame mit Schema)."""
-    if not AUFGABEN_CSV.exists():
-        return empty_aufgaben_df()
+    """Lädt Aufgaben primär aus PostgreSQL (Backup/Fallback: data/aufgaben_data.csv)."""
     try:
-        return _load_aufgaben_cached(str(AUFGABEN_CSV), AUFGABEN_CSV.stat().st_mtime).copy()
-    except Exception as exc:
-        st.error(f"Fehler beim Lesen von `data/aufgaben_data.csv`: {exc}")
-        return empty_aufgaben_df()
+        return _load_aufgaben_from_db_cached().copy()
+    except Exception as db_exc:
+        st.warning(f"PostgreSQL nicht erreichbar – lese Backup-CSV (`{db_exc}`).")
+        try:
+            return _load_aufgaben_from_csv()
+        except Exception as csv_exc:
+            st.error(f"Fehler beim Lesen von `data/aufgaben_data.csv`: {csv_exc}")
+            return empty_aufgaben_df()
 
 
 def save_aufgaben_df(df: pd.DataFrame) -> None:
-    """Speichert die Aufgabenliste atomar als Semikolon-getrennte UTF-8-BOM-CSV."""
+    """Speichert die Aufgabenliste in PostgreSQL und aktualisiert zusätzlich das CSV-Backup."""
+    from src.db_schema import db_replace_aufgaben
+
     norm = normalize_aufgaben_df(df)
+    db_replace_aufgaben(norm)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = AUFGABEN_CSV.with_suffix(".csv.tmp")
     norm.to_csv(tmp_path, sep=";", index=False, encoding="utf-8-sig")
@@ -219,7 +238,7 @@ def _import_uploaded_csv(raw_bytes: bytes, replace: bool = False) -> Tuple[int, 
     if imported_norm.empty:
         raise ValueError("Die hochgeladene CSV enthält keine verwertbaren Zeilen.")
 
-    if replace or not AUFGABEN_CSV.exists():
+    if replace:
         save_aufgaben_df(imported_norm)
         return len(imported_norm), len(imported_norm)
 

@@ -11,19 +11,22 @@ Läuft **ausschließlich lokal** im Docker-Container unter:
 ```text
 intranet/
 ├── Home.py                    # Startseite / Einstiegspunkt
-├── pages/                     # Streamlit-Unterseiten (weitere einfach als 8_...py ergänzen)
+├── pages/                     # Streamlit-Unterseiten (weitere einfach als 9_...py ergänzen)
 │   ├── 1_Domainuebersicht.py  # Filter, Ampel-Status & Detailansicht
 │   ├── 2_Statistik.py         # Hoster, CMS, Versions-Warnungen & IP-Cluster
 │   ├── 3_Hardware.py          # Notebooks, Smartphones, Drucker & sonstige Hardware
 │   ├── 4_Software.py          # Programme, Hersteller, Einsatzzweck & Lizenzen
 │   ├── 5_Vertraege.py         # Handyverträge, Tarife, Kosten & Laufzeiten
 │   ├── 6_Dokumente.py         # Dokumente-Ablage (PDF, MD, DOCX, XLSX, PPTX, ZIP) nach Kategorien
-│   └── 7_Aufgabenliste.py     # Aufgabenliste mit Filter, Statusfarben & Detail-Popup
+│   ├── 7_Aufgabenliste.py     # Aufgabenliste mit Filter, Statusfarben & Detail-Popup
+│   └── 8_Einstellungen.py     # PostgreSQL-Status, Migration, Backup-Sync & Export (CSV/XLSX)
 ├── src/                       # Gemeinsame Python-Funktionen & Module
 │   ├── __init__.py
-│   ├── aufgaben_store.py      # Aufgaben-Speicher & CRUD-Helfer
+│   ├── aufgaben_store.py      # Aufgaben-Speicher (PostgreSQL + Backup-CSV)
 │   ├── config.py              # Pfade, DATA_DIR, HOSTER_URLS
-│   ├── data_loader.py         # CSV-/IP-Cache-Laden, Upload-State & XLSX-Export
+│   ├── data_loader.py         # Domains-Speicher (PostgreSQL + Backup-CSV) & XLSX-Export
+│   ├── db.py                  # PostgreSQL-Verbindung & Health-Check (?health=db)
+│   ├── db_schema.py           # Tabellen-Schema, CSV-Migration & Multi-Export
 │   ├── dokumente_store.py     # Datei-Ablage, Kategorien & Titel-Auto-Erkennung
 │   ├── inventar_store.py      # Inventar-Schema, CSV-Speicher, Historie & Checks
 │   ├── inventar_ui.py         # Gemeinsame UI-Helfer & Export-Spalten (HW/SW/Verträge)

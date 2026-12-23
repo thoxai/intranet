@@ -332,27 +332,46 @@ def days_until_expiry(row: Any) -> Optional[int]:
     return (d - date.today()).days
 
 
-@st.cache_data(ttl=60)
-def _load_inventar_cached(path_str: str, mtime: float) -> pd.DataFrame:
-    _ = mtime
-    df = pd.read_csv(path_str, sep=";", dtype=str, encoding="utf-8-sig")
+@st.cache_data(ttl=15)
+def _load_inventar_from_db_cached() -> pd.DataFrame:
+    from src.db_schema import db_load_inventar, db_upsert_inventar_rows
+
+    df = db_load_inventar()
+    if df.empty and INVENTAR_CSV.exists():
+        seed_df = pd.read_csv(INVENTAR_CSV, sep=";", dtype=str, encoding="utf-8-sig")
+        seed_norm = normalize_inventar_df(seed_df)
+        if not seed_norm.empty:
+            db_upsert_inventar_rows(seed_norm, overwrite=False)
+            df = db_load_inventar()
+    return normalize_inventar_df(df)
+
+
+def _load_inventar_from_csv() -> pd.DataFrame:
+    if not INVENTAR_CSV.exists():
+        return empty_inventar_df()
+    df = pd.read_csv(INVENTAR_CSV, sep=";", dtype=str, encoding="utf-8-sig")
     return normalize_inventar_df(df)
 
 
 def load_inventar_df() -> pd.DataFrame:
-    """Lädt data/inventar_data.csv (oder ein leeres DataFrame mit Schema)."""
-    if not INVENTAR_CSV.exists():
-        return empty_inventar_df()
+    """Lädt Inventardaten primär aus PostgreSQL (Backup/Fallback: data/inventar_data.csv)."""
     try:
-        return _load_inventar_cached(str(INVENTAR_CSV), INVENTAR_CSV.stat().st_mtime).copy()
-    except Exception as exc:
-        st.error(f"Fehler beim Lesen von `data/inventar_data.csv`: {exc}")
-        return empty_inventar_df()
+        return _load_inventar_from_db_cached().copy()
+    except Exception as db_exc:
+        st.warning(f"PostgreSQL nicht erreichbar – lese Backup-CSV (`{db_exc}`).")
+        try:
+            return _load_inventar_from_csv()
+        except Exception as csv_exc:
+            st.error(f"Fehler beim Lesen von `data/inventar_data.csv`: {csv_exc}")
+            return empty_inventar_df()
 
 
 def save_inventar_df(df: pd.DataFrame) -> None:
-    """Speichert das Inventar atomar als Semikolon-getrennte UTF-8-BOM-CSV."""
+    """Speichert das Inventar in PostgreSQL und aktualisiert zusätzlich das CSV-Backup."""
+    from src.db_schema import db_replace_inventar
+
     norm = normalize_inventar_df(df)
+    db_replace_inventar(norm)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = INVENTAR_CSV.with_suffix(".csv.tmp")
     norm.to_csv(tmp_path, sep=";", index=False, encoding="utf-8-sig")
@@ -372,7 +391,7 @@ def _import_uploaded_csv(raw_bytes: bytes, replace: bool = False) -> Tuple[int, 
     if imported_norm.empty:
         raise ValueError("Die hochgeladene CSV enthält keine verwertbaren Zeilen.")
 
-    if replace or not INVENTAR_CSV.exists():
+    if replace:
         save_inventar_df(imported_norm)
         return len(imported_norm), len(imported_norm)
 
