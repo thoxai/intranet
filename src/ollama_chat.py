@@ -194,9 +194,21 @@ def build_project_db_context(question: str) -> Tuple[str, List[str]]:
     return context_text, used_tables
 
 
-def ask_ollama(question: str, use_db: bool = True) -> Tuple[str, List[str]]:
-    """Sendet die Anfrage (optional inkl. Projekt-DB-Kontext) an lokales Ollama (Mistral)."""
-    urls, model = get_ollama_config()
+AVAILABLE_MODELS: List[str] = ["gemma3:4b", "mistral"]
+MODEL_LABELS: Dict[str, str] = {
+    "gemma3:4b": "Gemma 3:4b",
+    "mistral": "Mistral",
+}
+
+
+def ask_ollama(
+    question: str,
+    use_db: bool = True,
+    model_override: str | None = None,
+) -> Tuple[str, List[str]]:
+    """Sendet die Anfrage (optional inkl. Projekt-DB-Kontext) an lokales Ollama."""
+    urls, default_model = get_ollama_config()
+    model = (model_override or default_model).strip() or DEFAULT_OLLAMA_MODEL
     used_tables: List[str] = []
 
     if use_db:
@@ -225,7 +237,8 @@ def ask_ollama(question: str, use_db: bool = True) -> Tuple[str, List[str]]:
             res = requests.post(url, json=payload, timeout=120.0)
             res.raise_for_status()
             data = res.json()
-            return str(data.get("response", "")).strip() or "(Leere Antwort von Mistral.)", used_tables
+            label = MODEL_LABELS.get(model, model)
+            return str(data.get("response", "")).strip() or f"(Leere Antwort von {label}.)", used_tables
         except requests.exceptions.ConnectionError as exc:
             last_err = f"Verbindung zu `{url}` fehlgeschlagen ({exc})."
         except requests.exceptions.Timeout:
@@ -259,7 +272,12 @@ BOT_FACE_SVG = (
 )
 
 
-def render_chat_message(role: str, content: str, tables: List[str] | None = None) -> None:
+def render_chat_message(
+    role: str,
+    content: str,
+    tables: List[str] | None = None,
+    model_name: str | None = None,
+) -> None:
     """Rendert eine Chat-Nachricht mit blauem (User) bzw. grünem (KI) Gesichts-Icon wie im Header."""
     import html
 
@@ -268,7 +286,8 @@ def render_chat_message(role: str, content: str, tables: List[str] | None = None
     avatar_svg = USER_FACE_SVG if is_user else BOT_FACE_SVG
     bubble_bg = "#f1f5f9" if is_user else "#e6f4f2"
     bubble_border = "#cbd5e1" if is_user else "#b8dfd9"
-    label = "Du" if is_user else "KI-Assistent (Mistral)"
+    bot_label = MODEL_LABELS.get(model_name or "", model_name or "Mistral")
+    label = "Du" if is_user else f"KI-Assistent ({bot_label})"
     label_color = "#0f2942" if is_user else "#0f766e"
 
     body_html = html.escape(content).replace("\n", "<br>")
@@ -295,8 +314,11 @@ def render_chat_message(role: str, content: str, tables: List[str] | None = None
 
 
 def render_ollama_chat_page() -> None:
-    """Rendert den vollwertigen KI-Assistenten (Mistral via Ollama) auf einer eigenen Unterseite."""
-    _, model = get_ollama_config()
+    """Rendert den vollwertigen KI-Assistenten (Gemma 3:4b / Mistral via Ollama) auf einer eigenen Unterseite."""
+    _, env_model = get_ollama_config()
+    model_options = list(AVAILABLE_MODELS)
+    if env_model and env_model not in model_options:
+        model_options.insert(0, env_model)
 
     if "ollama_chat_history" not in st.session_state:
         st.session_state["ollama_chat_history"] = []
@@ -312,6 +334,7 @@ def render_ollama_chat_page() -> None:
                     role=str(msg.get("role", "user")),
                     content=str(msg.get("content", "")),
                     tables=msg.get("tables") or None,
+                    model_name=msg.get("model") or None,
                 )
     else:
         st.markdown(
@@ -320,9 +343,9 @@ def render_ollama_chat_page() -> None:
             f'<div style="width:42px;height:42px;border-radius:50%;background:#0f2942;display:flex;align-items:center;justify-content:center;">{USER_FACE_SVG}</div>'
             f'<div style="width:42px;height:42px;border-radius:50%;background:#0f766e;display:flex;align-items:center;justify-content:center;">{BOT_FACE_SVG}</div>'
             '</div>'
-            f'<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent ({model})</h3>'
+            '<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent</h3>'
             '<p style="color:#5a6d7c;font-size:0.9rem;margin:0;">'
-            'Stell eine Frage zu Hardware, Software, Verträgen, Aufgaben oder Domains – '
+            'Wähle unten zwischen <strong>Gemma 3:4b</strong> und <strong>Mistral</strong> und stell deine Frage – '
             'optional mit schreibgeschütztem Zugriff auf die Projekttabellen.'
             '</p></div>',
             unsafe_allow_html=True,
@@ -333,16 +356,29 @@ def render_ollama_chat_page() -> None:
         del st.query_params["chat_clear"]
         st.rerun()
 
-    # Optionen (sofort wirksam, unabhängig vom Formular)
-    c_opt, c_clear = st.columns([4.0, 1.0])
-    use_db = c_opt.checkbox(
-        "Projekt-DB einbeziehen (nur Inventar, Aufgaben, Domains)",
-        value=False,
-        key="ollama_use_db",
+    # Optionen: Modell-Auswahl vor Projekt-DB-Checkbox + Textlink "Chat leeren"
+    c_model, c_opt, c_clear = st.columns([1.4, 3.0, 0.8])
+    default_idx = model_options.index(env_model) if env_model in model_options else 0
+    selected_model = c_model.selectbox(
+        "Modell",
+        options=model_options,
+        index=default_idx,
+        format_func=lambda m: MODEL_LABELS.get(m, m),
+        label_visibility="collapsed",
+        key="ollama_selected_model",
     )
+    selected_label = MODEL_LABELS.get(selected_model, selected_model)
+
+    with c_opt:
+        st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
+        use_db = st.checkbox(
+            "Projekt-DB einbeziehen (nur Inventar, Aufgaben, Domains)",
+            value=False,
+            key="ollama_use_db",
+        )
     if history:
         c_clear.markdown(
-            '<div style="text-align:right;padding-top:0.45rem;">'
+            '<div style="text-align:right;padding-top:0.55rem;">'
             '<a href="?chat_clear=1" target="_self" class="tpl-text-link">Chat leeren</a>'
             '</div>',
             unsafe_allow_html=True,
@@ -350,21 +386,31 @@ def render_ollama_chat_page() -> None:
 
     # Natives Chat-Eingabefeld: Enter = Senden, Shift+Enter = Zeilenumbruch
     prompt = st.chat_input(
-        "Frage an Mistral eingeben (Enter = senden, Shift+Enter = Zeilenumbruch) ...",
+        f"Frage an {selected_label} eingeben (Enter = senden, Shift+Enter = Zeilenumbruch) ...",
         key="ollama_chat_input",
     )
 
     if prompt and prompt.strip():
         q = prompt.strip()
         st.session_state["ollama_chat_history"].append({"role": "user", "content": q})
-        with st.spinner(f"{model} denkt nach..."):
+        with st.spinner(f"{selected_label} denkt nach..."):
             try:
-                answer, used_tables = ask_ollama(q, use_db=use_db)
+                answer, used_tables = ask_ollama(q, use_db=use_db, model_override=selected_model)
                 st.session_state["ollama_chat_history"].append(
-                    {"role": "assistant", "content": answer, "tables": used_tables}
+                    {
+                        "role": "assistant",
+                        "content": answer,
+                        "tables": used_tables,
+                        "model": selected_model,
+                    }
                 )
             except Exception as exc:
                 st.session_state["ollama_chat_history"].append(
-                    {"role": "assistant", "content": f"Fehler: {exc}", "tables": []}
+                    {
+                        "role": "assistant",
+                        "content": f"Fehler: {exc}",
+                        "tables": [],
+                        "model": selected_model,
+                    }
                 )
         st.rerun()

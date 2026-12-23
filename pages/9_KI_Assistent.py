@@ -13,10 +13,9 @@ def main() -> None:
     st.set_page_config(page_title="KI-Assistent – EVENTUS Intranet", page_icon=str(FAVICON_PATH), layout="wide")
     apply_theme()
 
-    _, model = get_ollama_config()
     render_header(
         "KI-Assistent",
-        f"Lokale KI ({model} via Ollama) – schreibgeschützter Zugriff nur auf Inventar, Aufgaben & Domains",
+        "Lokale KI (Gemma 3:4b / Mistral via Ollama) – schreibgeschützter Zugriff nur auf Inventar, Aufgaben & Domains",
     )
 
     render_ollama_chat_page()
