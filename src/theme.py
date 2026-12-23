@@ -77,14 +77,18 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {
     border-radius: 0;
     box-shadow: none;
     color: #000000;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-weight: 800;
     letter-spacing: -0.01em;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a {
     border-radius: 8px;
-    margin: 0.1rem 0.5rem;
+    margin: 0.12rem 0.5rem;
+    font-size: 1.02rem;
     transition: background 0.15s ease;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a span {
+    font-size: 1.02rem;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a:hover {
     background: var(--accent-light);
@@ -118,7 +122,7 @@ div[data-testid="stSidebarUserContent"] {
     padding-bottom: 0.75rem;
 }
 .tpl-sidebar-footer {
-    font-size: 0.74rem;
+    font-size: 0.82rem;
     color: var(--muted);
     padding: 0.5rem 0.25rem 0 0.25rem;
     line-height: 1.45;

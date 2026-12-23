@@ -111,9 +111,6 @@ def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
     ip_map = load_ip_cache(str(ip_path))
 
     csv_path = PERSISTED_CSV if PERSISTED_CSV.exists() else find_data_file("domains_data.csv")
-    if st.sidebar.button("Neu laden", width="stretch"):
-        st.cache_data.clear()
-        st.rerun()
 
     try:
         df = _load_domains_from_db_cached()
