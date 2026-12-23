@@ -35,6 +35,11 @@ TEMPLATE_CSS = """
     --grey-text: #475569;
 }
 
+/* Globale Schriftgröße vergrößern (skaliert alle rem-Werte auf jeder Seite um +12,5 %) */
+html {
+    font-size: 18px;
+}
+
 .stApp {
     background: var(--bg);
     color: var(--text);
