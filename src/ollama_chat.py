@@ -328,28 +328,24 @@ def render_ollama_chat_page() -> None:
             unsafe_allow_html=True,
         )
 
-    # Eingabebereich mit größerem Textfeld
-    with st.form("ollama_page_form", clear_on_submit=True):
-        prompt = st.text_area(
-            "Deine Frage oder Aufgabe an Mistral",
-            placeholder="z. B. Welche Notebooks gehören THE? Oder: Fasse alle offenen Aufgaben mit hoher Priorität zusammen.",
-            height=150,
-            key="ollama_prompt_input",
-        )
-        c_opt, c_send, c_clear = st.columns([3.0, 1.2, 1.0])
-        use_db = c_opt.checkbox(
-            "Projekt-DB einbeziehen (nur inventar, aufgaben, domains)",
-            value=True,
-            key="ollama_use_db",
-        )
-        send_clicked = c_send.form_submit_button("An Mistral senden", type="primary", width="stretch")
-        clear_clicked = c_clear.form_submit_button("Chat leeren", width="stretch")
-
-    if clear_clicked:
+    # Optionen (sofort wirksam, unabhängig vom Formular)
+    c_opt, c_clear = st.columns([4.0, 1.0])
+    use_db = c_opt.checkbox(
+        "Projekt-DB einbeziehen (nur inventar, aufgaben, domains)",
+        value=False,
+        key="ollama_use_db",
+    )
+    if c_clear.button("Chat leeren", disabled=not history, width="stretch", key="ollama_clear_btn"):
         st.session_state["ollama_chat_history"] = []
         st.rerun()
 
-    if send_clicked and prompt.strip():
+    # Natives Chat-Eingabefeld: Enter = Senden, Shift+Enter = Zeilenumbruch
+    prompt = st.chat_input(
+        "Frage an Mistral eingeben (Enter = senden, Shift+Enter = Zeilenumbruch) ...",
+        key="ollama_chat_input",
+    )
+
+    if prompt and prompt.strip():
         q = prompt.strip()
         st.session_state["ollama_chat_history"].append({"role": "user", "content": q})
         with st.spinner(f"{model} denkt nach..."):

@@ -124,6 +124,10 @@ div[data-testid="stSidebarUserContent"] {
 .tpl-sidebar-footer strong {
     color: var(--navy);
 }
+/* Größeres Chat-Eingabefeld auf der KI-Assistent-Seite */
+div[data-testid="stChatInput"] textarea {
+    min-height: 76px;
+}
 
 /* Buttons & Download-Buttons */
 .stButton > button,
