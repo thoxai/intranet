@@ -253,12 +253,9 @@ def ask_ollama(
 
 
 USER_FACE_SVG = (
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" '
-    'stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-    '<circle cx="12" cy="12" r="10"/>'
-    '<circle cx="9" cy="10" r="1" fill="#ffffff" stroke="none"/>'
-    '<circle cx="15" cy="10" r="1" fill="#ffffff" stroke="none"/>'
-    '<path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/>'
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<circle cx="12" cy="8.2" r="3.8" fill="#ffffff"/>'
+    '<path d="M5 19.6c0-3.4 3.1-5.8 7-5.8s7 2.4 7 5.8c0 .5-.4.9-.9.9H5.9c-.5 0-.9-.4-.9-.9Z" fill="#ffffff"/>'
     "</svg>"
 )
 
@@ -461,11 +458,6 @@ def render_ollama_chat_page() -> None:
     else:
         st.markdown(
             '<div class="tpl-card-section" style="text-align:center;padding:2rem 1.2rem;">'
-            '<div style="display:inline-flex;gap:0.75rem;margin-bottom:0.65rem;">'
-            f'<div style="width:42px;height:42px;border-radius:50%;background:#0f2942;display:flex;align-items:center;justify-content:center;">{USER_FACE_SVG}</div>'
-            f'<div style="width:42px;height:42px;border-radius:50%;background:#f0fdfa;border:1px solid #99f6e4;display:flex;align-items:center;justify-content:center;">{GEMMA_ICON_SVG}</div>'
-            f'<div style="width:42px;height:42px;border-radius:50%;background:#fff7ed;border:1px solid #fdba74;display:flex;align-items:center;justify-content:center;">{MISTRAL_ICON_SVG}</div>'
-            '</div>'
             '<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent</h3>'
             '<p style="color:#5a6d7c;font-size:0.9rem;margin:0;">'
             'Wähle unten zwischen <strong>Gemma</strong> und <strong>Mistral</strong> und stell deine Frage – '
@@ -479,9 +471,9 @@ def render_ollama_chat_page() -> None:
         del st.query_params["chat_clear"]
         st.rerun()
 
-    # Optionen: Modell-Auswahl vor Projekt-DB-Checkbox + Textlink "Chat leeren"
+    # Optionen: Modell-Auswahl (Standard: Gemma) vor Projekt-DB-Checkbox + Textlink "Chat leeren"
     c_model, c_opt, c_clear = st.columns([1.4, 3.0, 0.8])
-    default_idx = model_options.index(env_model) if env_model in model_options else 0
+    default_idx = model_options.index("gemma3:4b") if "gemma3:4b" in model_options else 0
     selected_model = c_model.selectbox(
         "Modell",
         options=model_options,
