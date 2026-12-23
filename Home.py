@@ -24,23 +24,38 @@ def main() -> None:
 
     df, ip_map = load_domain_context()
 
-    pills = None
-    if df is not None:
-        total = len(df)
-        intern = int((df["typ"] == "Intern").sum())
-        extern = int((df["typ"] == "Extern").sum())
-        reg = int((df["registrierung"] == "REGISTRIERT").sum())
-        err = int((df["erreichbarkeit"].str.contains("FEHLER", na=False) | (df["registrierung"] == "DNS-SERVERFEHLER")).sum())
-        pills = [
-            ("Gesamt", total),
-            ("Intern", intern),
-            ("Extern", extern),
-            ("NS aktiv", reg),
-            ("Fehler", err),
-        ]
+    domains_cnt = len(df) if df is not None else 0
+
+    try:
+        from src.inventar_store import load_inventar_df
+
+        inventar_cnt = len(load_inventar_df())
+    except Exception:
+        inventar_cnt = 0
+
+    try:
+        from src.dokumente_store import load_documents
+
+        dokumente_cnt = len(load_documents())
+    except Exception:
+        dokumente_cnt = 0
+
+    try:
+        from src.aufgaben_store import load_aufgaben_df
+
+        aufgaben_cnt = len(load_aufgaben_df())
+    except Exception:
+        aufgaben_cnt = 0
+
+    pills = [
+        ("Domains", domains_cnt),
+        ("Inventar", inventar_cnt),
+        ("Dokumente", dokumente_cnt),
+        ("Aufgaben", aufgaben_cnt),
+    ]
 
     render_header(
-        "Domainübersicht 2026",
+        "EVENTUS Intranet",
         "Lokales Intranet-Dashboard – wähle eine Unterseite in der Navigation oder unten aus",
         pills=pills,
     )
