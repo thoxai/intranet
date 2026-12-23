@@ -272,6 +272,27 @@ BOT_FACE_SVG = (
 )
 
 
+def _format_chat_markdown(text: str) -> str:
+    """Escaped HTML sicher und wandelt grundlegendes Markdown (**fett**, *kursiv*, `code`, Überschriften) um."""
+    import html
+
+    escaped = html.escape(text)
+    # Überschriften (### Titel -> fett)
+    escaped = re.sub(r"(?m)^#{1,6}\s+(.+)$", r"<strong>\1</strong>", escaped)
+    # Inline-Code `...`
+    escaped = re.sub(
+        r"`([^`\n]+)`",
+        r'<code style="background:rgba(15,41,66,0.08);padding:0.08rem 0.3rem;border-radius:4px;font-size:0.88em;">\1</code>',
+        escaped,
+    )
+    # Fett **...** und __...__
+    escaped = re.sub(r"\*\*([^\n]+?)\*\*", r"<strong>\1</strong>", escaped)
+    escaped = re.sub(r"__([^\n]+?)__", r"<strong>\1</strong>", escaped)
+    # Kursiv *...* (keine Aufzählungszeichen am Zeilenanfang)
+    escaped = re.sub(r"(?<!\*)\*([^\s*\n](?:[^\n*]*?[^\s*\n])?)\*(?!\*)", r"<em>\1</em>", escaped)
+    return escaped.replace("\n", "<br>")
+
+
 def render_chat_message(
     role: str,
     content: str,
@@ -290,7 +311,7 @@ def render_chat_message(
     label = "Du" if is_user else f"KI-Assistent ({bot_label})"
     label_color = "#0f2942" if is_user else "#0f766e"
 
-    body_html = html.escape(content).replace("\n", "<br>")
+    body_html = _format_chat_markdown(content)
     meta_html = ""
     if not is_user and tables:
         meta_html = (
