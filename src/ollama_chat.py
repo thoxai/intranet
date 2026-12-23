@@ -239,46 +239,111 @@ def ask_ollama(question: str, use_db: bool = True) -> Tuple[str, List[str]]:
     )
 
 
-def render_ollama_sidebar_chat() -> None:
-    """Rendert das kompakte KI-Chatfenster (Mistral via Ollama) in der linken Seitenleiste."""
-    st.sidebar.markdown("---")
-    _, model = get_ollama_config()
-    st.sidebar.markdown(f"**🤖 KI-Assistent ({model})**")
+USER_FACE_SVG = (
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" '
+    'stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    '<circle cx="12" cy="12" r="10"/>'
+    '<circle cx="9" cy="10" r="1" fill="#ffffff" stroke="none"/>'
+    '<circle cx="15" cy="10" r="1" fill="#ffffff" stroke="none"/>'
+    '<path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/>'
+    "</svg>"
+)
 
-    use_db = st.sidebar.checkbox(
-        "Projekt-DB nutzen",
-        value=True,
-        key="ollama_use_db",
-        help="Read-only Zugriff ausschließlich auf die Projekttabellen: inventar, aufgaben, domains.",
+BOT_FACE_SVG = (
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" '
+    'stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    '<circle cx="12" cy="12" r="10"/>'
+    '<path d="M8.5 10h.01M15.5 10h.01" stroke-width="2.5"/>'
+    '<path d="M8 14.2c1.1 1.5 2.4 2.2 4 2.2s2.9-.7 4-2.2"/>'
+    "</svg>"
+)
+
+
+def render_chat_message(role: str, content: str, tables: List[str] | None = None) -> None:
+    """Rendert eine Chat-Nachricht mit blauem (User) bzw. grünem (KI) Gesichts-Icon wie im Header."""
+    import html
+
+    is_user = role == "user"
+    avatar_bg = "#0f2942" if is_user else "#0f766e"
+    avatar_svg = USER_FACE_SVG if is_user else BOT_FACE_SVG
+    bubble_bg = "#f1f5f9" if is_user else "#e6f4f2"
+    bubble_border = "#cbd5e1" if is_user else "#b8dfd9"
+    label = "Du" if is_user else "KI-Assistent (Mistral)"
+    label_color = "#0f2942" if is_user else "#0f766e"
+
+    body_html = html.escape(content).replace("\n", "<br>")
+    meta_html = ""
+    if not is_user and tables:
+        meta_html = (
+            f'<div style="font-size:0.74rem;color:#5a6d7c;margin-top:0.45rem;">'
+            f'Projektdaten genutzt: {html.escape(", ".join(tables))}</div>'
+        )
+
+    st.markdown(
+        f'<div style="display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:0.85rem;">'
+        f'<div style="width:38px;height:38px;min-width:38px;border-radius:50%;background:{avatar_bg};'
+        f'display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,41,66,0.16);">'
+        f'{avatar_svg}</div>'
+        f'<div style="flex:1;background:{bubble_bg};border:1px solid {bubble_border};'
+        f'border-radius:12px;padding:0.7rem 0.95rem;">'
+        f'<div style="font-size:0.74rem;font-weight:700;color:{label_color};margin-bottom:0.2rem;">{label}</div>'
+        f'<div style="font-size:0.93rem;line-height:1.48;color:#1b2a38;">{body_html}</div>'
+        f'{meta_html}'
+        f'</div></div>',
+        unsafe_allow_html=True,
     )
+
+
+def render_ollama_chat_page() -> None:
+    """Rendert den vollwertigen KI-Assistenten (Mistral via Ollama) auf einer eigenen Unterseite."""
+    _, model = get_ollama_config()
 
     if "ollama_chat_history" not in st.session_state:
         st.session_state["ollama_chat_history"] = []
 
     history: List[Dict[str, Any]] = st.session_state["ollama_chat_history"]
 
+    # Chat-Verlauf
     if history:
-        chat_box = st.sidebar.container(height=280, border=True)
+        chat_box = st.container(height=420, border=True)
         with chat_box:
             for msg in history:
-                role = msg.get("role", "user")
-                with st.chat_message(role):
-                    st.markdown(msg.get("content", ""))
-                    if role == "assistant" and msg.get("tables"):
-                        st.caption(f"DB: {', '.join(msg['tables'])}")
+                render_chat_message(
+                    role=str(msg.get("role", "user")),
+                    content=str(msg.get("content", "")),
+                    tables=msg.get("tables") or None,
+                )
     else:
-        st.sidebar.caption("Stell eine Frage zu Hardware, Software, Verträgen, Aufgaben oder Domains.")
-
-    with st.sidebar.form("ollama_sidebar_form", clear_on_submit=True):
-        prompt = st.text_area(
-            "Frage an Mistral",
-            placeholder="z. B. Welche Notebooks hat THE?",
-            height=70,
-            label_visibility="collapsed",
+        st.markdown(
+            '<div class="tpl-card-section" style="text-align:center;padding:2rem 1.2rem;">'
+            '<div style="display:inline-flex;gap:0.75rem;margin-bottom:0.65rem;">'
+            f'<div style="width:42px;height:42px;border-radius:50%;background:#0f2942;display:flex;align-items:center;justify-content:center;">{USER_FACE_SVG}</div>'
+            f'<div style="width:42px;height:42px;border-radius:50%;background:#0f766e;display:flex;align-items:center;justify-content:center;">{BOT_FACE_SVG}</div>'
+            '</div>'
+            f'<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent ({model})</h3>'
+            '<p style="color:#5a6d7c;font-size:0.9rem;margin:0;">'
+            'Stell eine Frage zu Hardware, Software, Verträgen, Aufgaben oder Domains – '
+            'optional mit schreibgeschütztem Zugriff auf die Projekttabellen.'
+            '</p></div>',
+            unsafe_allow_html=True,
         )
-        c_send, c_clear = st.columns([2, 1])
-        send_clicked = c_send.form_submit_button("Senden", type="primary", width="stretch")
-        clear_clicked = c_clear.form_submit_button("Leeren", width="stretch")
+
+    # Eingabebereich mit größerem Textfeld
+    with st.form("ollama_page_form", clear_on_submit=True):
+        prompt = st.text_area(
+            "Deine Frage oder Aufgabe an Mistral",
+            placeholder="z. B. Welche Notebooks gehören THE? Oder: Fasse alle offenen Aufgaben mit hoher Priorität zusammen.",
+            height=150,
+            key="ollama_prompt_input",
+        )
+        c_opt, c_send, c_clear = st.columns([3.0, 1.2, 1.0])
+        use_db = c_opt.checkbox(
+            "Projekt-DB einbeziehen (nur inventar, aufgaben, domains)",
+            value=True,
+            key="ollama_use_db",
+        )
+        send_clicked = c_send.form_submit_button("An Mistral senden", type="primary", width="stretch")
+        clear_clicked = c_clear.form_submit_button("Chat leeren", width="stretch")
 
     if clear_clicked:
         st.session_state["ollama_chat_history"] = []
@@ -287,7 +352,7 @@ def render_ollama_sidebar_chat() -> None:
     if send_clicked and prompt.strip():
         q = prompt.strip()
         st.session_state["ollama_chat_history"].append({"role": "user", "content": q})
-        with st.sidebar.spinner(f"{model} denkt nach..."):
+        with st.spinner(f"{model} denkt nach..."):
             try:
                 answer, used_tables = ask_ollama(q, use_db=use_db)
                 st.session_state["ollama_chat_history"].append(
@@ -295,6 +360,6 @@ def render_ollama_sidebar_chat() -> None:
                 )
             except Exception as exc:
                 st.session_state["ollama_chat_history"].append(
-                    {"role": "assistant", "content": f"⚠️ {exc}", "tables": []}
+                    {"role": "assistant", "content": f"Fehler: {exc}", "tables": []}
                 )
         st.rerun()

@@ -99,6 +99,31 @@ section[data-testid="stSidebar"] .stButton > button:hover {
     background: var(--accent);
     color: #fff;
 }
+/* Trennstriche in der linken Navigationsleiste entfernen */
+section[data-testid="stSidebar"] hr,
+section[data-testid="stSidebar"] [data-testid="stSidebarNavSeparator"] {
+    display: none !important;
+    border: none !important;
+}
+/* Version & Stand unten in der linken Leiste */
+div[data-testid="stSidebarContent"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+div[data-testid="stSidebarUserContent"] {
+    margin-top: auto;
+    padding-bottom: 0.75rem;
+}
+.tpl-sidebar-footer {
+    font-size: 0.74rem;
+    color: var(--muted);
+    padding: 0.5rem 0.25rem 0 0.25rem;
+    line-height: 1.45;
+}
+.tpl-sidebar-footer strong {
+    color: var(--navy);
+}
 
 /* Buttons & Download-Buttons */
 .stButton > button,
@@ -520,10 +545,17 @@ def _esc(val: Any) -> str:
 
 
 def apply_theme() -> None:
-    from src.ollama_chat import render_ollama_sidebar_chat
+    from src.config import APP_VERSION, get_app_last_updated
 
     st.markdown(TEMPLATE_CSS, unsafe_allow_html=True)
-    render_ollama_sidebar_chat()
+    updated = get_app_last_updated()
+    st.sidebar.markdown(
+        f'<div class="tpl-sidebar-footer">'
+        f'<div><strong>Version {_esc(APP_VERSION)}</strong></div>'
+        f'<div>Letzte Änderung: {_esc(updated)}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_header(title: str, subtitle: str, pills: Optional[List[Tuple[str, Any]]] = None) -> None:

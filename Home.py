@@ -105,7 +105,7 @@ def main() -> None:
         st.page_link("pages/5_Vertraege.py", label="Verträge öffnen", icon="📱")
 
     st.write("")
-    r3_c1, r3_c2, _ = st.columns(3)
+    r3_c1, r3_c2, r3_c3 = st.columns(3)
     with r3_c1:
         st.markdown(
             '<div class="tpl-card-section">'
@@ -124,6 +124,15 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         st.page_link("pages/8_Einstellungen.py", label="Einstellungen öffnen", icon="⚙️")
+    with r3_c3:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>💬 KI-Assistent</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Lokales Mistral (Ollama) mit schreibgeschütztem Zugriff auf die Projekttabellen.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/9_KI_Assistent.py", label="KI-Assistent öffnen", icon="💬")
 
     if df is None:
         st.write("")

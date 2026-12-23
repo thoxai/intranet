@@ -26,6 +26,31 @@ HOSTER_URLS = {
 }
 
 
+APP_VERSION = "1.9.0"
+APP_UPDATED = "23.12.2026"
+
+
+def get_app_last_updated() -> str:
+    """Liest das letzte Änderungsdatum (git commit date oder Fallback aus APP_UPDATED / Dateidatum)."""
+    import subprocess
+    from datetime import datetime
+
+    try:
+        out = subprocess.check_output(
+            ["git", "log", "-1", "--format=%cd", "--date=format:%d.%m.%Y"],
+            cwd=str(BASE_DIR),
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=2,
+        ).strip()
+        if out:
+            return out
+    except Exception:
+        pass
+
+    return APP_UPDATED
+
+
 def find_data_file(filename: str) -> Path:
     """Sucht zuerst in INTRANET_DATA_DIR (Standard: ./data), sonst im Projektroot."""
     in_data = DATA_DIR / filename
