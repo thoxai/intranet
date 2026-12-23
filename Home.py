@@ -1,5 +1,5 @@
 """
-intranet – Startseite des lokalen Streamlit-Dashboards (http://127.0.0.1:8000/intranet).
+intranet – Startseite des lokalen Streamlit-Dashboards (http://127.0.0.1:8001/intranet).
 Weitere Unterseiten einfach im Ordner ./pages/ anlegen (z. B. 3_NeueSeite.py).
 """
 
@@ -13,7 +13,7 @@ from src.theme import apply_theme, render_header
 def main() -> None:
     st.set_page_config(page_title="EVENTUS Intranet – Startseite", page_icon=str(FAVICON_PATH), layout="wide")
 
-    # Datenbank-Health-Check: http://127.0.0.1:8000/intranet?health=db
+    # Datenbank-Health-Check: http://127.0.0.1:8001/intranet?health=db
     if st.query_params.get("health") == "db":
         from src.db import check_db_health
 

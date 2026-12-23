@@ -4,8 +4,8 @@ services:
     container_name: intranet-app
     restart: unless-stopped
     ports:
-      # Ausschließlich lokal erreichbar: http://127.0.0.1:8000/intranet
-      - "127.0.0.1:8000:8000"
+      # Ausschließlich lokal erreichbar: http://127.0.0.1:8001/intranet
+      - "127.0.0.1:8001:8000"
     environment:
       - INTRANET_DATA_DIR=/app/data
       # Optional bei aktivem DB-Profil:

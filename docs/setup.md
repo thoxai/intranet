@@ -2,7 +2,7 @@
 
 Das Projekt läuft **ausschließlich lokal** im Docker-Container unter:
 
-`http://127.0.0.1:8000/intranet`
+`http://127.0.0.1:8001/intranet`
 
 ## Starten (ohne Datenbank)
 

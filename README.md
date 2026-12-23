@@ -3,7 +3,7 @@
 Rein Python-/Streamlit-basiertes Intranet-Dashboard mit modularer Ordnerstruktur für weitere Unterseiten.  
 Läuft **ausschließlich lokal** im Docker-Container unter:
 
-**`http://127.0.0.1:8000/intranet`**
+**`http://127.0.0.1:8001/intranet`**
 
 > **Hinweis:** Dieses Repository enthält bewusst **keine Datenbank und keine echten Domain-/Scan-Daten**. Lokale Dateien unter `data/` sowie `.env`, `*.csv`, `*.json`, `*.xlsx` und `*.db` sind per `.gitignore` ausgeschlossen.
 
@@ -38,7 +38,7 @@ intranet/
 │   └── neue_unterseiten.md    # Anleitung zum Hinzufügen weiterer Unterseiten
 ├── data/                      # Lokale Daten (nicht im Git, nur .gitkeep)
 ├── Dockerfile
-├── docker-compose.yml         # Gebunden an 127.0.0.1:8000/intranet
+├── docker-compose.yml         # Gebunden an 127.0.0.1:8001/intranet
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
