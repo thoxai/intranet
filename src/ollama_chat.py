@@ -466,33 +466,23 @@ def _scroll_chat_to_bottom(msg_count: int) -> None:
     )
 
 
-def render_ollama_chat_page() -> None:
-    """Rendert den vollwertigen KI-Assistenten (Gemma / Mistral via Ollama) auf einer eigenen Unterseite."""
-    _, env_model = get_ollama_config()
-    model_options = list(AVAILABLE_MODELS)
-    if env_model and env_model not in model_options:
-        model_options.insert(0, env_model)
-
-    if "ollama_chat_history" not in st.session_state:
-        st.session_state["ollama_chat_history"] = []
-
-    history: List[Dict[str, Any]] = st.session_state["ollama_chat_history"]
-
-    # Chat-Verlauf
+def _render_chat_area(slot: Any, history: List[Dict[str, Any]]) -> None:
+    """Rendert entweder die Willkommenskarte oder den Chat-Verlauf in den übergebenen Platzhalter."""
     if history:
-        chat_box = st.container(height=420, border=True)
-        with chat_box:
-            for msg in history:
-                render_chat_message(
-                    role=str(msg.get("role", "user")),
-                    content=str(msg.get("content", "")),
-                    tables=msg.get("tables") or None,
-                    model_name=msg.get("model") or None,
-                )
-            st.markdown('<div id="ollama-chat-end" style="height:1px;"></div>', unsafe_allow_html=True)
-        _scroll_chat_to_bottom(len(history))
+        with slot.container():
+            chat_box = st.container(height=420, border=True)
+            with chat_box:
+                for msg in history:
+                    render_chat_message(
+                        role=str(msg.get("role", "user")),
+                        content=str(msg.get("content", "")),
+                        tables=msg.get("tables") or None,
+                        model_name=msg.get("model") or None,
+                    )
+                st.markdown('<div id="ollama-chat-end" style="height:1px;"></div>', unsafe_allow_html=True)
+            _scroll_chat_to_bottom(len(history))
     else:
-        st.markdown(
+        slot.markdown(
             '<div class="tpl-card-section" style="text-align:center;padding:2rem 1.2rem;">'
             '<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent</h3>'
             '<p style="color:#5a6d7c;font-size:0.9rem;margin:0;">'
@@ -502,10 +492,27 @@ def render_ollama_chat_page() -> None:
             unsafe_allow_html=True,
         )
 
+
+def render_ollama_chat_page() -> None:
+    """Rendert den vollwertigen KI-Assistenten (Gemma / Mistral via Ollama) auf einer eigenen Unterseite."""
+    _, env_model = get_ollama_config()
+    model_options = list(AVAILABLE_MODELS)
+    if env_model and env_model not in model_options:
+        model_options.insert(0, env_model)
+
     if st.query_params.get("chat_clear") == "1":
         st.session_state["ollama_chat_history"] = []
         del st.query_params["chat_clear"]
         st.rerun()
+
+    if "ollama_chat_history" not in st.session_state:
+        st.session_state["ollama_chat_history"] = []
+
+    history: List[Dict[str, Any]] = st.session_state["ollama_chat_history"]
+
+    # Platzhalter für den Chat-Verlauf (wird beim Absenden sofort aktualisiert)
+    chat_area = st.empty()
+    _render_chat_area(chat_area, history)
 
     # Optionen: Modell-Auswahl (Standard: Gemma) vor Projekt-DB-Checkbox + Textlink "Chat leeren"
     c_model, c_opt, c_clear = st.columns([1.4, 3.0, 0.8])
@@ -547,6 +554,8 @@ def render_ollama_chat_page() -> None:
 
         q = prompt.strip()
         st.session_state["ollama_chat_history"].append({"role": "user", "content": q})
+        # Frage sofort oben im Chat-Bereich anzeigen, noch während die KI rechnet
+        _render_chat_area(chat_area, st.session_state["ollama_chat_history"])
 
         result: Dict[str, Any] = {}
 
