@@ -196,7 +196,7 @@ def build_project_db_context(question: str) -> Tuple[str, List[str]]:
 
 AVAILABLE_MODELS: List[str] = ["gemma3:4b", "mistral"]
 MODEL_LABELS: Dict[str, str] = {
-    "gemma3:4b": "Gemma 3:4b",
+    "gemma3:4b": "Gemma",
     "mistral": "Mistral",
 }
 
@@ -262,14 +262,41 @@ USER_FACE_SVG = (
     "</svg>"
 )
 
-BOT_FACE_SVG = (
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" '
-    'stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-    '<circle cx="12" cy="12" r="10"/>'
-    '<path d="M8.5 10h.01M15.5 10h.01" stroke-width="2.5"/>'
-    '<path d="M8 14.2c1.1 1.5 2.4 2.2 4 2.2s2.9-.7 4-2.2"/>'
+MISTRAL_ICON_SVG = (
+    '<svg viewBox="0 0 24 24" width="22" height="22" xmlns="http://www.w3.org/2000/svg">'
+    '<rect x="2" y="4" width="4" height="3.2" fill="#ffd800"/>'
+    '<rect x="18" y="4" width="4" height="3.2" fill="#ffd800"/>'
+    '<rect x="2" y="7.2" width="8" height="3.2" fill="#ffaf00"/>'
+    '<rect x="14" y="7.2" width="8" height="3.2" fill="#ffaf00"/>'
+    '<rect x="2" y="10.4" width="20" height="3.2" fill="#ff8205"/>'
+    '<rect x="2" y="13.6" width="4" height="3.2" fill="#fa500f"/>'
+    '<rect x="10" y="13.6" width="4" height="3.2" fill="#fa500f"/>'
+    '<rect x="18" y="13.6" width="4" height="3.2" fill="#fa500f"/>'
+    '<rect x="2" y="16.8" width="4" height="3.2" fill="#e10500"/>'
+    '<rect x="18" y="16.8" width="4" height="3.2" fill="#e10500"/>'
     "</svg>"
 )
+
+GEMMA_ICON_SVG = (
+    '<svg viewBox="0 0 24 24" width="22" height="22" xmlns="http://www.w3.org/2000/svg">'
+    "<defs>"
+    '<linearGradient id="gemmaGrad" x1="0%" y1="0%" x2="100%" y2="100%">'
+    '<stop offset="0%" stop-color="#4285f4"/>'
+    '<stop offset="55%" stop-color="#0f766e"/>'
+    '<stop offset="100%" stop-color="#2dd4bf"/>'
+    "</linearGradient>"
+    "</defs>"
+    '<path d="M12 2C12 7.5 16.5 12 22 12C16.5 12 12 16.5 12 22C12 16.5 7.5 12 2 12C7.5 12 12 7.5 12 2Z" fill="url(#gemmaGrad)"/>'
+    "</svg>"
+)
+
+
+def _get_model_avatar(model_name: str | None) -> Tuple[str, str, str]:
+    """Liefert (background, border, svg) passend zum jeweiligen Modell (Mistral / Gemma)."""
+    m = (model_name or "").lower()
+    if "mistral" in m:
+        return "#fff7ed", "1px solid #fdba74", MISTRAL_ICON_SVG
+    return "#f0fdfa", "1px solid #99f6e4", GEMMA_ICON_SVG
 
 
 def _format_inline_markdown(line: str) -> str:
@@ -336,17 +363,26 @@ def render_chat_message(
     tables: List[str] | None = None,
     model_name: str | None = None,
 ) -> None:
-    """Rendert eine Chat-Nachricht mit blauem (User) bzw. grünem (KI) Gesichts-Icon wie im Header."""
+    """Rendert eine Chat-Nachricht mit blauem User-Icon bzw. Mistral-/Gemma-Icon."""
     import html
 
     is_user = role == "user"
-    avatar_bg = "#0f2942" if is_user else "#0f766e"
-    avatar_svg = USER_FACE_SVG if is_user else BOT_FACE_SVG
-    bubble_bg = "#f1f5f9" if is_user else "#e6f4f2"
-    bubble_border = "#cbd5e1" if is_user else "#b8dfd9"
-    bot_label = MODEL_LABELS.get(model_name or "", model_name or "Mistral")
-    label = "Du" if is_user else f"KI-Assistent ({bot_label})"
-    label_color = "#0f2942" if is_user else "#0f766e"
+    if is_user:
+        avatar_bg = "#0f2942"
+        avatar_border = "none"
+        avatar_svg = USER_FACE_SVG
+        bubble_bg = "#f1f5f9"
+        bubble_border = "#cbd5e1"
+        label = "Du"
+        label_color = "#0f2942"
+    else:
+        avatar_bg, avatar_border, avatar_svg = _get_model_avatar(model_name)
+        is_mistral = "mistral" in (model_name or "").lower()
+        bubble_bg = "#fff7ed" if is_mistral else "#e6f4f2"
+        bubble_border = "#fed7aa" if is_mistral else "#b8dfd9"
+        bot_label = MODEL_LABELS.get(model_name or "", model_name or "Mistral")
+        label = f"KI-Assistent ({bot_label})"
+        label_color = "#c2410c" if is_mistral else "#0f766e"
 
     body_html = _format_chat_markdown(content)
     meta_html = ""
@@ -359,7 +395,8 @@ def render_chat_message(
     st.markdown(
         f'<div style="display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:0.85rem;">'
         f'<div style="width:38px;height:38px;min-width:38px;border-radius:50%;background:{avatar_bg};'
-        f'display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,41,66,0.16);">'
+        f'border:{avatar_border};display:flex;align-items:center;justify-content:center;'
+        f'box-shadow:0 2px 6px rgba(15,41,66,0.12);">'
         f'{avatar_svg}</div>'
         f'<div style="flex:1;background:{bubble_bg};border:1px solid {bubble_border};'
         f'border-radius:12px;padding:0.7rem 0.95rem;">'
@@ -397,7 +434,7 @@ def _scroll_chat_to_bottom(msg_count: int) -> None:
 
 
 def render_ollama_chat_page() -> None:
-    """Rendert den vollwertigen KI-Assistenten (Gemma 3:4b / Mistral via Ollama) auf einer eigenen Unterseite."""
+    """Rendert den vollwertigen KI-Assistenten (Gemma / Mistral via Ollama) auf einer eigenen Unterseite."""
     _, env_model = get_ollama_config()
     model_options = list(AVAILABLE_MODELS)
     if env_model and env_model not in model_options:
@@ -426,11 +463,12 @@ def render_ollama_chat_page() -> None:
             '<div class="tpl-card-section" style="text-align:center;padding:2rem 1.2rem;">'
             '<div style="display:inline-flex;gap:0.75rem;margin-bottom:0.65rem;">'
             f'<div style="width:42px;height:42px;border-radius:50%;background:#0f2942;display:flex;align-items:center;justify-content:center;">{USER_FACE_SVG}</div>'
-            f'<div style="width:42px;height:42px;border-radius:50%;background:#0f766e;display:flex;align-items:center;justify-content:center;">{BOT_FACE_SVG}</div>'
+            f'<div style="width:42px;height:42px;border-radius:50%;background:#f0fdfa;border:1px solid #99f6e4;display:flex;align-items:center;justify-content:center;">{GEMMA_ICON_SVG}</div>'
+            f'<div style="width:42px;height:42px;border-radius:50%;background:#fff7ed;border:1px solid #fdba74;display:flex;align-items:center;justify-content:center;">{MISTRAL_ICON_SVG}</div>'
             '</div>'
             '<h3 style="margin:0 0 0.3rem 0;">Lokaler KI-Assistent</h3>'
             '<p style="color:#5a6d7c;font-size:0.9rem;margin:0;">'
-            'Wähle unten zwischen <strong>Gemma 3:4b</strong> und <strong>Mistral</strong> und stell deine Frage – '
+            'Wähle unten zwischen <strong>Gemma</strong> und <strong>Mistral</strong> und stell deine Frage – '
             'optional mit schreibgeschütztem Zugriff auf die Projekttabellen.'
             '</p></div>',
             unsafe_allow_html=True,

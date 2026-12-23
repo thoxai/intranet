@@ -15,7 +15,7 @@ def main() -> None:
 
     render_header(
         "KI-Assistent",
-        "Lokale KI (Gemma 3:4b / Mistral via Ollama) – schreibgeschützter Zugriff nur auf Inventar, Aufgaben & Domains",
+        "Lokale KI (Gemma / Mistral via Ollama) – schreibgeschützter Zugriff nur auf Inventar, Aufgaben & Domains",
     )
 
     render_ollama_chat_page()
