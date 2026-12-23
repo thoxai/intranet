@@ -96,6 +96,18 @@ def main() -> None:
         )
         st.page_link("pages/5_Vertraege.py", label="Verträge öffnen", icon="📱")
 
+    st.write("")
+    r3_c1, _, _ = st.columns(3)
+    with r3_c1:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>✅ Aufgabenliste</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Aufgaben filtern, anlegen, bearbeiten &amp; löschen inkl. Detailansicht per Klick auf den Namen.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/7_Aufgabenliste.py", label="Aufgabenliste öffnen", icon="✅")
+
     if df is None:
         st.write("")
         show_no_data_hint()

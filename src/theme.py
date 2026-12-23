@@ -264,6 +264,7 @@ div[data-testid="stMetricValue"] {
 .b-extern { background: #ede9fe; color: #5b21b6; }
 .b-alt { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 .b-ok { background: var(--ok-bg); color: var(--ok-text); }
+.b-teal { background: #ccfbf1; color: #115e59; }
 .b-err { background: var(--err-bg); color: var(--err-text); }
 .b-warn { background: var(--warn-bg); color: var(--warn-text); }
 .b-neutral { background: var(--grey-bg); color: var(--grey-text); }
@@ -1284,4 +1285,87 @@ def render_vertraege_table(df: pd.DataFrame) -> None:
     )
     st.markdown(table_html, unsafe_allow_html=True)
 
+
+def _aufg_status_badge(val: str) -> str:
+    s = str("" if val is None else val).strip()
+    if not s:
+        return '<span class="tpl-dash">-</span>'
+    up = s.upper()
+    if "ABGESCHLOSSEN" in up or "ERLEDIGT" in up or "FERTIG" in up:
+        cls = "b-teal"
+    elif "IN BEARBEITUNG" in up:
+        cls = "b-ok"
+    elif "BLOCKIERT" in up or "ÜBERFÄLLIG" in up or "UEBERFAELLIG" in up or "DRINGEND" in up:
+        cls = "b-err"
+    elif "UNKLAR" in up or "ABSTIMMUNG" in up or "KLÄRUNG" in up or "ZURÜCKGESTELLT" in up:
+        cls = "b-neutral"
+    elif "LAUFEND" in up or "PARALLEL" in up:
+        cls = "b-intern"
+    elif "DIREKT" in up or "OFFEN" in up:
+        cls = "b-warn"
+    else:
+        cls = "b-alt"
+    return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
+
+
+def _aufg_prio_badge(val: str) -> str:
+    s = str("" if val is None else val).strip()
+    if not s:
+        return '<span class="tpl-dash">-</span>'
+    up = s.upper()
+    if up == "HOCH":
+        cls = "b-err"
+    elif up == "MITTEL":
+        cls = "b-warn"
+    elif up == "NIEDRIG":
+        cls = "b-ok"
+    else:
+        cls = "b-neutral"
+    return f'<span class="tpl-badge {cls}">{_esc(s)}</span>'
+
+
+def render_aufgaben_table(df: pd.DataFrame, extra_query: Optional[Dict[str, str]] = None) -> None:
+    """Rendert die Aufgabenliste als gestylte HTML-Tabelle; Klick auf den Namen öffnet die Detailansicht."""
+    from urllib.parse import urlencode
+
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Aufgaben vorhanden oder keine Treffer für die aktuellen Filter.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    base_params: Dict[str, str] = {k: v for k, v in (extra_query or {}).items() if v}
+
+    body_rows: List[str] = []
+    for _, r in df.iterrows():
+        nr = str(r.get("nr", "")).strip() or "-"
+        name = str(r.get("aufgabe", "")).strip() or "-"
+        params = {"aufg_detail": nr, **base_params}
+        href = f"?{urlencode(params)}"
+        bereich = str(r.get("bereich", "")).strip() or "-"
+        unterbereich = str(r.get("unterbereich", "")).strip() or "-"
+        status = str(r.get("status", "")).strip()
+        prio = str(r.get("prioritaet", "")).strip()
+
+        body_rows.append(
+            "<tr>"
+            f'<td style="white-space:nowrap;font-weight:700;color:var(--navy);">{_esc(nr)}</td>'
+            f'<td><a href="{_esc(href)}" target="_self" title="Details zur Aufgabe anzeigen">{_esc(name)}</a></td>'
+            f"<td>{_esc(bereich)}</td>"
+            f"<td>{_esc(unterbereich)}</td>"
+            f"<td>{_aufg_status_badge(status)}</td>"
+            f"<td>{_aufg_prio_badge(prio)}</td>"
+            "</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Nr.</th><th>Aufgabe</th><th>Bereich</th><th>Unterbereich</th>"
+        "<th>Status</th><th>Priorität</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
 
