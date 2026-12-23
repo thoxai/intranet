@@ -1099,3 +1099,189 @@ def render_inventar_table(df: pd.DataFrame, use_query_edit: bool = True) -> None
     )
     st.markdown(table_html, unsafe_allow_html=True)
 
+
+def _inv_expiry_html(raw_date: Any, exp_days: Optional[int]) -> str:
+    from src.inventar_store import format_date_de
+
+    exp_txt = format_date_de(raw_date)
+    if not exp_txt:
+        return '<span class="tpl-dash">-</span>'
+    if exp_days is not None and exp_days < 0:
+        return f'<span class="tpl-badge b-err" title="Abgelaufen">{_esc(exp_txt)}</span>'
+    if exp_days is not None and exp_days <= 90:
+        return f'<span class="tpl-badge b-warn" title="Läuft in {exp_days} Tagen ab">{_esc(exp_txt)}</span>'
+    return _esc(exp_txt)
+
+
+def _inv_missing_html(missing: List[str]) -> str:
+    if missing:
+        return f'<span class="tpl-badge b-warn" title="{_esc(", ".join(missing))}">{len(missing)} offen</span>'
+    return '<span class="tpl-badge b-ok">Komplett</span>'
+
+
+def render_hardware_table(df: pd.DataFrame) -> None:
+    """Rendert die Hardware-Tabelle (Notebooks, Smartphones, Drucker, Sonstige Hardware)."""
+    from urllib.parse import quote
+
+    from src.inventar_store import days_until_expiry, get_missing_fields
+
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Hardware-Einträge vorhanden oder keine Treffer für die aktuellen Filter.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    body_rows: List[str] = []
+    for _, r in df.iterrows():
+        gid = str(r.get("geraete_id", "-")).strip() or "-"
+        href = f"?inv_edit={quote(gid, safe='')}"
+        kat = str(r.get("kategorie", "")).strip()
+
+        model_parts = [str(r.get("hersteller", "")).strip(), str(r.get("modell", "")).strip()]
+        model_txt = " ".join(p for p in model_parts if p) or str(r.get("bezeichnung", "")).strip() or "-"
+        bez = str(r.get("bezeichnung", "")).strip()
+        if bez and bez.lower() != model_txt.lower():
+            model_html = f"<strong>{_esc(model_txt)}</strong><div style='font-size:0.72rem;color:var(--muted);'>{_esc(bez)}</div>"
+        else:
+            model_html = f"<strong>{_esc(model_txt)}</strong>"
+
+        id_val = str(r.get("seriennummer", "")).strip()
+        if kat == "Smartphone" and not id_val:
+            id_val = str(r.get("imei", "")).strip()
+
+        body_rows.append(
+            "<tr>"
+            f'<td><a href="{_esc(href)}" target="_self" class="tpl-cms-pill" title="Klicken zum Bearbeiten / Löschen">{_esc(gid)}</a></td>'
+            f"<td>{_inv_kat_badge(kat)}</td>"
+            f"<td>{_inv_status_badge(r.get('status', ''))}</td>"
+            f"<td>{model_html}</td>"
+            f"<td>{_esc(id_val or '-')}</td>"
+            f"<td>{_esc(r.get('besitzer', '') or '-')}</td>"
+            f"<td>{_esc(r.get('vorbesitzer', '') or '-')}</td>"
+            f"<td>{_esc(r.get('standort', '') or '-')}</td>"
+            f"<td>{_inv_expiry_html(r.get('garantie_bis', ''), days_until_expiry(r))}</td>"
+            f"<td>{_inv_missing_html(get_missing_fields(r))}</td>"
+            "</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Seriennummer</th><th>Kategorie</th><th>Status</th><th>Gerät</th>"
+        "<th>ID / IMEI</th><th>Besitzer</th><th>Vorbesitzer</th>"
+        "<th>Standort</th><th>Garantie bis</th><th>Daten</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_software_table(df: pd.DataFrame) -> None:
+    """Rendert die Software-Tabelle mit software-spezifischen Spalten."""
+    from urllib.parse import quote
+
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Software-Einträge vorhanden oder keine Treffer für die aktuellen Filter.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    body_rows: List[str] = []
+    for _, r in df.iterrows():
+        gid = str(r.get("geraete_id", "-")).strip() or "-"
+        href = f"?inv_edit={quote(gid, safe='')}"
+        prog = str(r.get("modell", "")).strip() or str(r.get("bezeichnung", "")).strip() or "-"
+        zweck = str(r.get("bezeichnung", "")).strip()
+        if zweck.lower() == prog.lower():
+            zweck = ""
+
+        # Erste Lizenz-Zeile aus Notizen herausziehen, falls vorhanden
+        liz_txt = ""
+        for line in str(r.get("notizen", "")).splitlines():
+            ls = line.strip()
+            if ls.lower().startswith("lizenz:"):
+                liz_txt = ls.split(":", 1)[1].strip()
+                break
+        if len(liz_txt) > 58:
+            liz_txt = liz_txt[:55].rstrip() + "…"
+
+        body_rows.append(
+            "<tr>"
+            f'<td><a href="{_esc(href)}" target="_self" class="tpl-cms-pill" title="Klicken zum Bearbeiten / Löschen">{_esc(gid)}</a></td>'
+            f"<td><strong>{_esc(prog)}</strong></td>"
+            f"<td>{_esc(r.get('hersteller', '') or '-')}</td>"
+            f"<td>{_esc(zweck or '-')}</td>"
+            f"<td>{_esc(r.get('standort', '') or '-')}</td>"
+            f"<td>{_inv_status_badge(r.get('status', ''))}</td>"
+            f"<td>{_esc(liz_txt or '-')}</td>"
+            "</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Software-ID</th><th>Programm</th><th>Hersteller</th>"
+        "<th>Einsatzzweck</th><th>Einsatzort</th><th>Status</th><th>Lizenz</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+def render_vertraege_table(df: pd.DataFrame) -> None:
+    """Rendert die Handyvertrags-Tabelle mit vertrags-spezifischen Spalten."""
+    from urllib.parse import quote
+
+    from src.inventar_store import days_until_expiry, format_euro, get_missing_fields, parse_euro
+
+    if df.empty:
+        st.markdown(
+            '<div class="tpl-table-wrap"><div class="tpl-empty">Keine Verträge vorhanden oder keine Treffer für die aktuellen Filter.</div></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    body_rows: List[str] = []
+    for _, r in df.iterrows():
+        gid = str(r.get("geraete_id", "-")).strip() or "-"
+        href = f"?inv_edit={quote(gid, safe='')}"
+        tarif = str(r.get("tarif", "")).strip() or str(r.get("bezeichnung", "")).strip() or "-"
+        bez = str(r.get("bezeichnung", "")).strip()
+        if bez and bez.lower() != tarif.lower():
+            tarif_html = f"<strong>{_esc(tarif)}</strong><div style='font-size:0.72rem;color:var(--muted);'>{_esc(bez)}</div>"
+        else:
+            tarif_html = f"<strong>{_esc(tarif)}</strong>"
+
+        mp = parse_euro(r.get("monatspreis", ""))
+        mp_txt = format_euro(mp) if mp > 0 else (str(r.get("monatspreis", "")).strip() or "-")
+
+        body_rows.append(
+            "<tr>"
+            f'<td><a href="{_esc(href)}" target="_self" class="tpl-cms-pill" title="Klicken zum Bearbeiten / Löschen">{_esc(gid)}</a></td>'
+            f"<td>{_inv_status_badge(r.get('status', ''))}</td>"
+            f"<td>{_esc(r.get('anbieter', '') or '-')}</td>"
+            f"<td>{tarif_html}</td>"
+            f"<td>{_esc(r.get('rufnummer', '') or '-')}</td>"
+            f"<td>{_esc(r.get('datenvolumen', '') or '-')}</td>"
+            f"<td>{_esc(mp_txt)}</td>"
+            f"<td>{_esc(r.get('besitzer', '') or '-')}</td>"
+            f"<td>{_esc(r.get('geraet_verknuepft', '') or '-')}</td>"
+            f"<td>{_inv_expiry_html(r.get('vertragsende', ''), days_until_expiry(r))}</td>"
+            f"<td>{_inv_missing_html(get_missing_fields(r))}</td>"
+            "</tr>"
+        )
+
+    table_html = (
+        '<div class="tpl-table-wrap"><table class="tpl-table">'
+        "<thead><tr>"
+        "<th>Vertrags-ID</th><th>Status</th><th>Anbieter</th><th>Tarif</th>"
+        "<th>Rufnummer</th><th>Daten</th><th>Preis / Monat</th>"
+        "<th>Besitzer</th><th>Gerät</th><th>Vertragsende</th><th>Vollst.</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table></div>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+

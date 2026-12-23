@@ -11,17 +11,20 @@ Läuft **ausschließlich lokal** im Docker-Container unter:
 ```text
 intranet/
 ├── Home.py                    # Startseite / Einstiegspunkt
-├── pages/                     # Streamlit-Unterseiten (weitere einfach als 5_...py ergänzen)
+├── pages/                     # Streamlit-Unterseiten (weitere einfach als 7_...py ergänzen)
 │   ├── 1_Domainuebersicht.py  # Filter, Ampel-Status & Detailansicht
 │   ├── 2_Statistik.py         # Hoster, CMS, Versions-Warnungen & IP-Cluster
-│   ├── 3_Inventarliste.py     # IT-Inventar (Seriennummer, Besitzer, Vorbesitzer, Verträge)
-│   └── 4_Dokumente.py         # Dokumente-Ablage (PDF, MD, DOCX, XLSX, PPTX, ZIP) nach Kategorien
+│   ├── 3_Hardware.py          # Notebooks, Smartphones, Drucker & sonstige Hardware
+│   ├── 4_Software.py          # Programme, Hersteller, Einsatzzweck & Lizenzen
+│   ├── 5_Vertraege.py         # Handyverträge, Tarife, Kosten & Laufzeiten
+│   └── 6_Dokumente.py         # Dokumente-Ablage (PDF, MD, DOCX, XLSX, PPTX, ZIP) nach Kategorien
 ├── src/                       # Gemeinsame Python-Funktionen & Module
 │   ├── __init__.py
 │   ├── config.py              # Pfade, DATA_DIR, HOSTER_URLS
 │   ├── data_loader.py         # CSV-/IP-Cache-Laden, Upload-State & XLSX-Export
 │   ├── dokumente_store.py     # Datei-Ablage, Kategorien & Titel-Auto-Erkennung
 │   ├── inventar_store.py      # Inventar-Schema, CSV-Speicher, Historie & Checks
+│   ├── inventar_ui.py         # Gemeinsame UI-Helfer & Export-Spalten (HW/SW/Verträge)
 │   ├── version_checks.py      # PHP-, MySQL-/MariaDB- & CMS-Ampel
 │   └── tech_scan.py           # Automatisierter Wappalyzer-Tech-Scanner
 ├── scripts/                   # Start-Skripte

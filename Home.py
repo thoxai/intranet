@@ -37,8 +37,8 @@ def main() -> None:
         pills=pills,
     )
 
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
+    r1_c1, r1_c2, r1_c3 = st.columns(3)
+    with r1_c1:
         st.markdown(
             '<div class="tpl-card-section">'
             "<h3>📋 Domainübersicht</h3>"
@@ -47,7 +47,7 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         st.page_link("pages/1_Domainuebersicht.py", label="Domainübersicht öffnen", icon="📋")
-    with c2:
+    with r1_c2:
         st.markdown(
             '<div class="tpl-card-section">'
             "<h3>📊 Statistik &amp; Übersicht</h3>"
@@ -56,16 +56,7 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         st.page_link("pages/2_Statistik.py", label="Statistik öffnen", icon="📊")
-    with c3:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>💻 IT-Inventarliste</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Notebooks, Smartphones, Handyverträge, Drucker &amp; Hardware inkl. Seriennummer, Besitzer &amp; Vorbesitzer.</p>'
-            "</div>",
-            unsafe_allow_html=True,
-        )
-        st.page_link("pages/3_Inventarliste.py", label="Inventarliste öffnen", icon="💻")
-    with c4:
+    with r1_c3:
         st.markdown(
             '<div class="tpl-card-section">'
             "<h3>📁 Dokumente</h3>"
@@ -73,7 +64,37 @@ def main() -> None:
             "</div>",
             unsafe_allow_html=True,
         )
-        st.page_link("pages/4_Dokumente.py", label="Dokumente öffnen", icon="📁")
+        st.page_link("pages/6_Dokumente.py", label="Dokumente öffnen", icon="📁")
+
+    st.write("")
+    r2_c1, r2_c2, r2_c3 = st.columns(3)
+    with r2_c1:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>💻 Hardware</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Notebooks, Smartphones, Drucker &amp; sonstige Hardware inkl. Seriennummer, Besitzer &amp; Vorbesitzer.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/3_Hardware.py", label="Hardware öffnen", icon="💻")
+    with r2_c2:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>🧩 Software</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Programme, Hersteller, Einsatzzweck, Einsatzorte &amp; Lizenzhinweise.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/4_Software.py", label="Software öffnen", icon="🧩")
+    with r2_c3:
+        st.markdown(
+            '<div class="tpl-card-section">'
+            "<h3>📱 Verträge</h3>"
+            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Handyverträge, Tarife, Rufnummern, Monatspreise, Laufzeiten &amp; Smartphone-Zuordnung.</p>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        st.page_link("pages/5_Vertraege.py", label="Verträge öffnen", icon="📱")
 
     if df is None:
         st.write("")
