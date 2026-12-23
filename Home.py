@@ -60,94 +60,76 @@ def main() -> None:
         pills=pills,
     )
 
+    def _render_home_card(href: str, title: str, desc: str) -> None:
+        st.markdown(
+            f'<a class="tpl-home-card-link" href="{href}" target="_self">'
+            '<div class="tpl-card-section">'
+            f"<h3>{title}</h3>"
+            f'<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">{desc}</p>'
+            "</div>"
+            "</a>",
+            unsafe_allow_html=True,
+        )
+
     r1_c1, r1_c2, r1_c3 = st.columns(3)
     with r1_c1:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>📋 Domainübersicht</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Filterbare Tabelle mit Register, Ampel-CMS-Status und Wappalyzer-Detailansicht pro Domain.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Domainuebersicht",
+            "📋 Domainübersicht",
+            "Filterbare Tabelle mit Register, Ampel-CMS-Status und Wappalyzer-Detailansicht pro Domain.",
         )
-        st.page_link("pages/1_Domainuebersicht.py", label="Domainübersicht öffnen", icon="📋")
     with r1_c2:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>📊 Statistik &amp; Übersicht</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Hosting-Anbieter, CMS-Verteilung, Versions-Warnungen und Server-IP-Cluster.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Statistik",
+            "📊 Statistik &amp; Übersicht",
+            "Hosting-Anbieter, CMS-Verteilung, Versions-Warnungen und Server-IP-Cluster.",
         )
-        st.page_link("pages/2_Statistik.py", label="Statistik öffnen", icon="📊")
     with r1_c3:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>📁 Dokumente</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Datei-Ablage nach Kategorien (PDF, MD, DOCX, XLSX, PPTX, ZIP) mit Upload &amp; Download.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Dokumente",
+            "📁 Dokumente",
+            "Datei-Ablage nach Kategorien (PDF, MD, DOCX, XLSX, PPTX, ZIP) mit Upload &amp; Download.",
         )
-        st.page_link("pages/6_Dokumente.py", label="Dokumente öffnen", icon="📁")
 
-    st.write("")
     r2_c1, r2_c2, r2_c3 = st.columns(3)
     with r2_c1:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>💻 Hardware</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Notebooks, Smartphones, Drucker &amp; sonstige Hardware inkl. Seriennummer, Besitzer &amp; Vorbesitzer.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Hardware",
+            "💻 Hardware",
+            "Notebooks, Smartphones, Drucker &amp; sonstige Hardware inkl. Seriennummer, Besitzer &amp; Vorbesitzer.",
         )
-        st.page_link("pages/3_Hardware.py", label="Hardware öffnen", icon="💻")
     with r2_c2:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>🧩 Software</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Programme, Hersteller, Einsatzzweck, Einsatzorte &amp; Lizenzhinweise.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Software",
+            "🧩 Software",
+            "Programme, Hersteller, Einsatzzweck, Einsatzorte &amp; Lizenzhinweise.",
         )
-        st.page_link("pages/4_Software.py", label="Software öffnen", icon="🧩")
     with r2_c3:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>📱 Verträge</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Handyverträge, Tarife, Rufnummern, Monatspreise, Laufzeiten &amp; Smartphone-Zuordnung.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Vertraege",
+            "📱 Verträge",
+            "Handyverträge, Tarife, Rufnummern, Monatspreise, Laufzeiten &amp; Smartphone-Zuordnung.",
         )
-        st.page_link("pages/5_Vertraege.py", label="Verträge öffnen", icon="📱")
 
-    st.write("")
     r3_c1, r3_c2, r3_c3 = st.columns(3)
     with r3_c1:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>✅ Aufgabenliste</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Aufgaben filtern, anlegen, bearbeiten &amp; löschen inkl. Detailansicht per Klick auf den Namen.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Aufgabenliste",
+            "✅ Aufgabenliste",
+            "Aufgaben filtern, anlegen, bearbeiten &amp; löschen inkl. Detailansicht per Klick auf den Namen.",
         )
-        st.page_link("pages/7_Aufgabenliste.py", label="Aufgabenliste öffnen", icon="✅")
     with r3_c2:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>⚙️ Einstellungen</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">PostgreSQL-Status, CSV-Migration, Backup-Sync &amp; Export (CSV / XLSX).</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/Einstellungen",
+            "⚙️ Einstellungen",
+            "PostgreSQL-Status, CSV-Migration, Backup-Sync &amp; Export (CSV / XLSX).",
         )
-        st.page_link("pages/8_Einstellungen.py", label="Einstellungen öffnen", icon="⚙️")
     with r3_c3:
-        st.markdown(
-            '<div class="tpl-card-section">'
-            "<h3>💬 KI-Assistent</h3>"
-            '<p style="color:#5a6d7c;font-size:0.88rem;margin:0;">Lokales Mistral (Ollama) mit schreibgeschütztem Zugriff auf die Projekttabellen.</p>'
-            "</div>",
-            unsafe_allow_html=True,
+        _render_home_card(
+            "/intranet/KI_Assistent",
+            "💬 KI-Assistent",
+            "Lokales Gemma / Mistral (Ollama) mit Zugriff auf Projektdaten und Dokumente (RAG).",
         )
-        st.page_link("pages/9_KI_Assistent.py", label="KI-Assistent öffnen", icon="💬")
 
     if df is None:
         st.write("")

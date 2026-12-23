@@ -602,6 +602,25 @@ div[data-testid="stMetricValue"] {
     color: var(--navy);
     margin: 0 0 0.6rem 0;
 }
+a.tpl-home-card-link,
+a.tpl-home-card-link:visited {
+    display: block;
+    text-decoration: none !important;
+    color: inherit !important;
+    cursor: pointer;
+}
+a.tpl-home-card-link .tpl-card-section {
+    min-height: 7.2rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+a.tpl-home-card-link:hover .tpl-card-section {
+    border-color: var(--accent);
+    box-shadow: 0 6px 16px rgba(15, 41, 66, 0.1);
+    transform: translateY(-2px);
+}
+a.tpl-home-card-link:hover .tpl-card-section h3 {
+    color: var(--accent);
+}
 .tpl-empty {
     text-align: center;
     padding: 2rem 1rem;
