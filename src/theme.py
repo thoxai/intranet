@@ -59,15 +59,21 @@ header[data-testid="stHeader"] {
     padding-right: 5rem !important;
 }
 
-/* Sidebar + Markenkopf "EVENTUS Intranet" auf gleicher Höhe wie Header-Kasten */
+/* Sidebar + Markenkopf "EVENTUS Intranet" (Dunkelblau, weiße Schrift, grüner Hover-/Aktiv-Kasten) */
 section[data-testid="stSidebar"] {
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    box-shadow: 2px 0 12px rgba(15, 41, 66, 0.04);
+    background: var(--navy);
+    border-right: none;
+    box-shadow: 2px 0 12px rgba(15, 41, 66, 0.14);
+    color: #ffffff;
 }
 div[data-testid="stSidebarHeader"] {
     padding: 0.75rem 1rem 0.25rem 1rem;
     min-height: 0;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button,
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg {
+    color: #ffffff !important;
+    fill: #ffffff !important;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {
     padding-top: 0;
@@ -81,7 +87,7 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    color: #000000;
+    color: #ffffff;
     font-size: 1.25rem;
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -90,24 +96,36 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a {
     border-radius: 8px;
     margin: 0.12rem 0.5rem;
     font-size: 1.02rem;
+    color: #ffffff !important;
     transition: background 0.15s ease;
 }
-section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a span {
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a span,
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a p {
     font-size: 1.02rem;
+    color: #ffffff !important;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a:hover {
-    background: var(--accent-light);
+    background: var(--accent) !important;
+    color: #ffffff !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a[aria-current="page"] {
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a[aria-current="page"] span {
+    font-weight: 700;
 }
 section[data-testid="stSidebar"] .stButton > button {
     width: 100%;
-    background: var(--navy);
+    background: var(--accent);
     color: #fff;
     border: none;
     border-radius: 8px;
     font-weight: 600;
 }
 section[data-testid="stSidebar"] .stButton > button:hover {
-    background: var(--accent);
+    background: #14968c;
     color: #fff;
 }
 /* Trennstriche in der linken Navigationsleiste entfernen */
@@ -128,12 +146,12 @@ div[data-testid="stSidebarUserContent"] {
 }
 .tpl-sidebar-footer {
     font-size: 0.82rem;
-    color: var(--muted);
+    color: rgba(255, 255, 255, 0.8);
     padding: 0.5rem 0.25rem 0 0.25rem;
     line-height: 1.45;
 }
 .tpl-sidebar-footer strong {
-    color: var(--navy);
+    color: #ffffff;
 }
 /* Größeres Chat-Eingabefeld direkt unter Projekt-DB-Zeile, exakt gleiche Breite wie Header/Chat-Verlauf */
 div[data-testid="stBottom"] {
