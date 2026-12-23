@@ -1,0 +1,300 @@
+"""Lokaler KI-Chat (Mistral via Ollama) in der Seitenleiste mit schreibgeschütztem Projekt-DB-Zugriff."""
+
+from __future__ import annotations
+
+import os
+import re
+from typing import Any, Dict, List, Tuple
+
+import requests
+import streamlit as st
+
+# Ausschließlich Tabellen, die zu diesem Intranet-Projekt gehören (Whitelist!)
+ALLOWED_PROJECT_TABLES: Tuple[str, ...] = ("inventar", "aufgaben", "domains")
+
+DEFAULT_OLLAMA_URL = "http://host.docker.internal:11434/api/generate"
+FALLBACK_OLLAMA_URL = "http://localhost:11434/api/generate"
+DEFAULT_OLLAMA_MODEL = "mistral"
+
+MAX_CONTEXT_CHARS = 7000
+MAX_MATCH_ROWS = 20
+
+# Stoppwörter für die einfache Schlüsselwort-Suche in den Projekttabellen
+_STOPWORDS = {
+    "der", "die", "das", "ein", "eine", "einen", "einem", "einer",
+    "und", "oder", "ist", "sind", "war", "wie", "was", "wer", "wo",
+    "wann", "welche", "welcher", "welches", "gibt", "es", "mir", "ich",
+    "wir", "uns", "auf", "in", "im", "von", "für", "mit", "zu", "zum",
+    "zur", "alle", "alles", "bitte", "zeige", "liste", "sag", "sage",
+    "habe", "haben", "hat", "noch", "nicht", "kein", "keine", "dem",
+    "den", "des", "bei", "aus", "nach", "über", "mehr", "wenig", "viele",
+}
+
+
+def get_ollama_config() -> Tuple[List[str], str]:
+    """Liefert (kandidaten_urls, modellname) aus Umgebungsvariablen."""
+    env_url = os.getenv("OLLAMA_URL", "").strip()
+    model = os.getenv("OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL).strip() or DEFAULT_OLLAMA_MODEL
+    urls: List[str] = []
+    if env_url:
+        urls.append(env_url)
+    for fallback in (DEFAULT_OLLAMA_URL, FALLBACK_OLLAMA_URL):
+        if fallback not in urls:
+            urls.append(fallback)
+    return urls, model
+
+
+def _extract_keywords(question: str) -> List[str]:
+    words = re.findall(r"[a-zA-Z0-9äöüÄÖÜß\-_]+", question.lower())
+    return [w for w in words if len(w) >= 2 and w not in _STOPWORDS]
+
+
+def _format_inventar_row(r: Any) -> str:
+    gid = str(r.get("geraete_id", "")).strip()
+    kat = str(r.get("kategorie", "")).strip()
+    status = str(r.get("status", "")).strip()
+    bes = str(r.get("besitzer", "")).strip()
+    vorbes = str(r.get("vorbesitzer", "")).strip()
+    if kat == "Handyvertrag":
+        info = f"{r.get('anbieter', '')} {r.get('tarif', '')} {r.get('rufnummer', '')}".strip()
+        extra = f"Preis:{r.get('monatspreis', '')} Ende:{r.get('vertragsende', '')} Gerät:{r.get('geraet_verknuepft', '')}"
+    elif kat == "Software":
+        info = f"{r.get('hersteller', '')} {r.get('modell', '')} ({r.get('bezeichnung', '')})".strip()
+        extra = f"Ort:{r.get('standort', '')}"
+    else:
+        info = f"{r.get('hersteller', '')} {r.get('modell', '')} {r.get('bezeichnung', '')}".strip()
+        extra = f"Ort:{r.get('standort', '')} S/N-ID:{r.get('seriennummer', '')} RAM:{r.get('ram_speicher', '')} OS:{r.get('betriebssystem', '')} Garantie:{r.get('garantie_bis', '')}"
+    return f"- [{kat}] {gid} | {info} | Status:{status} | Besitzer:{bes or '-'} | Vorbesitzer:{vorbes or '-'} | {extra}".strip()
+
+
+def _format_aufgabe_row(r: Any) -> str:
+    return (
+        f"- #{r.get('nr', '')} | {r.get('aufgabe', '')} | Bereich:{r.get('bereich', '')}/{r.get('unterbereich', '')} "
+        f"| Status:{r.get('status', '')} | Prio:{r.get('prioritaet', '')} | Details:{str(r.get('details', ''))[:120]}"
+    ).strip()
+
+
+def _format_domain_row(r: Any) -> str:
+    return (
+        f"- {r.get('domain', '')} | Typ:{r.get('typ', '')} | Firma:{r.get('firma', '')} "
+        f"| Status:{r.get('status', '')} | CMS:{r.get('cms', '')} | Hoster:{r.get('hoster', '')} | Erreichbarkeit:{r.get('erreichbarkeit', '')}"
+    ).strip()
+
+
+def build_project_db_context(question: str) -> Tuple[str, List[str]]:
+    """
+    Liest ausschließlich die diesem Projekt zugeordneten PostgreSQL-Tabellen
+    (`inventar`, `aufgaben`, `domains`) schreibgeschützt aus und baut einen
+    kompakten Text-Kontext passend zur Nutzerfrage.
+    """
+    from src.db_schema import db_load_aufgaben, db_load_domains, db_load_inventar
+
+    keywords = _extract_keywords(question)
+    q_low = question.lower()
+    sections: List[str] = []
+    used_tables: List[str] = []
+
+    # --- 1. Tabelle: inventar ---
+    try:
+        inv_df = db_load_inventar()
+        used_tables.append("inventar")
+        if inv_df.empty:
+            sections.append("TABELLE inventar: (leer)")
+        else:
+            kat_counts = inv_df["kategorie"].value_counts().to_dict()
+            kat_summary = ", ".join(f"{k}: {v}" for k, v in kat_counts.items())
+            lines = [f"TABELLE inventar (Gesamt: {len(inv_df)} | {kat_summary}):"]
+
+            wants_all_hw = any(w in q_low for w in ("notebook", "laptop", "smartphone", "handy", "drucker", "hardware", "gerät", "geraet", "inventar"))
+            wants_all_sw = any(w in q_low for w in ("software", "programm", "lizenz", "app"))
+            wants_all_vt = any(w in q_low for w in ("vertrag", "verträge", "vertraege", "tarif", "mobilfunk", "sim", "rufnummer", "preis"))
+
+            matched = []
+            for _, r in inv_df.iterrows():
+                hay = " ".join(str(v) for v in r.values).lower()
+                hit = any(kw in hay for kw in keywords) if keywords else False
+                if hit:
+                    matched.append(r)
+
+            if matched:
+                lines.append("Passende Einträge:")
+                for r in matched[:MAX_MATCH_ROWS]:
+                    lines.append(_format_inventar_row(r))
+            else:
+                if wants_all_vt:
+                    for _, r in inv_df[inv_df["kategorie"] == "Handyvertrag"].head(MAX_MATCH_ROWS).iterrows():
+                        lines.append(_format_inventar_row(r))
+                if wants_all_hw:
+                    for _, r in inv_df[inv_df["kategorie"] != "Software"].head(MAX_MATCH_ROWS).iterrows():
+                        lines.append(_format_inventar_row(r))
+                if wants_all_sw:
+                    for _, r in inv_df[inv_df["kategorie"] == "Software"].head(MAX_MATCH_ROWS).iterrows():
+                        lines.append(_format_inventar_row(r))
+            sections.append("\n".join(lines))
+    except Exception as exc:
+        sections.append(f"TABELLE inventar: nicht lesbar ({exc})")
+
+    # --- 2. Tabelle: aufgaben ---
+    try:
+        aufg_df = db_load_aufgaben()
+        used_tables.append("aufgaben")
+        if aufg_df.empty:
+            sections.append("TABELLE aufgaben: (leer)")
+        else:
+            st_counts = aufg_df["status"].replace("", "Unbekannt").value_counts().to_dict()
+            st_summary = ", ".join(f"{k}: {v}" for k, v in st_counts.items())
+            lines = [f"TABELLE aufgaben (Gesamt: {len(aufg_df)} | {st_summary}):"]
+
+            wants_tasks = any(w in q_low for w in ("aufgabe", "todo", "to-do", "offen", "bearbeitung", "priorität", "prioritaet", "erledigt", "projekt"))
+            matched = []
+            for _, r in aufg_df.iterrows():
+                hay = " ".join(str(v) for v in r.values).lower()
+                if keywords and any(kw in hay for kw in keywords):
+                    matched.append(r)
+
+            if matched:
+                lines.append("Passende Aufgaben:")
+                for r in matched[:MAX_MATCH_ROWS]:
+                    lines.append(_format_aufgabe_row(r))
+            elif wants_tasks:
+                for _, r in aufg_df.head(MAX_MATCH_ROWS).iterrows():
+                    lines.append(_format_aufgabe_row(r))
+            sections.append("\n".join(lines))
+    except Exception as exc:
+        sections.append(f"TABELLE aufgaben: nicht lesbar ({exc})")
+
+    # --- 3. Tabelle: domains ---
+    try:
+        dom_df = db_load_domains()
+        used_tables.append("domains")
+        if dom_df.empty:
+            sections.append("TABELLE domains: (leer)")
+        else:
+            lines = [f"TABELLE domains (Gesamt: {len(dom_df)}):"]
+            wants_domains = any(w in q_low for w in ("domain", "web", "cms", "wordpress", "hoster", "hosting", "php", "fehler", "dns"))
+            matched = []
+            for _, r in dom_df.iterrows():
+                hay = " ".join(str(v) for v in r.values).lower()
+                if keywords and any(kw in hay for kw in keywords):
+                    matched.append(r)
+            if matched:
+                lines.append("Passende Domains:")
+                for r in matched[:MAX_MATCH_ROWS]:
+                    lines.append(_format_domain_row(r))
+            elif wants_domains:
+                for _, r in dom_df.head(MAX_MATCH_ROWS).iterrows():
+                    lines.append(_format_domain_row(r))
+            sections.append("\n".join(lines))
+    except Exception as exc:
+        sections.append(f"TABELLE domains: nicht lesbar ({exc})")
+
+    context_text = "\n\n".join(sections)
+    if len(context_text) > MAX_CONTEXT_CHARS:
+        context_text = context_text[:MAX_CONTEXT_CHARS] + "\n... (gekürzt)"
+    return context_text, used_tables
+
+
+def ask_ollama(question: str, use_db: bool = True) -> Tuple[str, List[str]]:
+    """Sendet die Anfrage (optional inkl. Projekt-DB-Kontext) an lokales Ollama (Mistral)."""
+    urls, model = get_ollama_config()
+    used_tables: List[str] = []
+
+    if use_db:
+        db_context, used_tables = build_project_db_context(question)
+        full_prompt = (
+            "Du bist ein hilfreicher Assistent im EVENTUS-Intranet. "
+            "Antworte präzise und auf Deutsch. "
+            "Nutze ausschließlich die folgenden schreibgeschützten Projektdaten "
+            f"(nur Tabellen: {', '.join(ALLOWED_PROJECT_TABLES)}). "
+            "Erfinde keine Daten, die nicht in den Angaben stehen.\n\n"
+            f"--- PROJEKTDATEN ---\n{db_context}\n--- ENDE PROJEKTDATEN ---\n\n"
+            f"Frage: {question}"
+        )
+    else:
+        full_prompt = question
+
+    payload: Dict[str, Any] = {
+        "model": model,
+        "prompt": full_prompt,
+        "stream": False,
+    }
+
+    last_err: str = "Keine Ollama-URL erreichbar."
+    for url in urls:
+        try:
+            res = requests.post(url, json=payload, timeout=120.0)
+            res.raise_for_status()
+            data = res.json()
+            return str(data.get("response", "")).strip() or "(Leere Antwort von Mistral.)", used_tables
+        except requests.exceptions.ConnectionError as exc:
+            last_err = f"Verbindung zu `{url}` fehlgeschlagen ({exc})."
+        except requests.exceptions.Timeout:
+            last_err = f"Zeitüberschreitung bei `{url}` (Timeout 120s)."
+        except Exception as exc:
+            last_err = f"Fehler bei `{url}`: {exc}"
+
+    raise RuntimeError(
+        f"{last_err}\n\n"
+        f"Prüfe, ob Ollama lokal läuft und das Modell `{model}` geladen ist (`ollama pull {model}`)."
+    )
+
+
+def render_ollama_sidebar_chat() -> None:
+    """Rendert das kompakte KI-Chatfenster (Mistral via Ollama) in der linken Seitenleiste."""
+    st.sidebar.markdown("---")
+    _, model = get_ollama_config()
+    st.sidebar.markdown(f"**🤖 KI-Assistent ({model})**")
+
+    use_db = st.sidebar.checkbox(
+        "Projekt-DB nutzen",
+        value=True,
+        key="ollama_use_db",
+        help="Read-only Zugriff ausschließlich auf die Projekttabellen: inventar, aufgaben, domains.",
+    )
+
+    if "ollama_chat_history" not in st.session_state:
+        st.session_state["ollama_chat_history"] = []
+
+    history: List[Dict[str, Any]] = st.session_state["ollama_chat_history"]
+
+    if history:
+        chat_box = st.sidebar.container(height=280, border=True)
+        with chat_box:
+            for msg in history:
+                role = msg.get("role", "user")
+                with st.chat_message(role):
+                    st.markdown(msg.get("content", ""))
+                    if role == "assistant" and msg.get("tables"):
+                        st.caption(f"DB: {', '.join(msg['tables'])}")
+    else:
+        st.sidebar.caption("Stell eine Frage zu Hardware, Software, Verträgen, Aufgaben oder Domains.")
+
+    with st.sidebar.form("ollama_sidebar_form", clear_on_submit=True):
+        prompt = st.text_area(
+            "Frage an Mistral",
+            placeholder="z. B. Welche Notebooks hat THE?",
+            height=70,
+            label_visibility="collapsed",
+        )
+        c_send, c_clear = st.columns([2, 1])
+        send_clicked = c_send.form_submit_button("Senden", type="primary", width="stretch")
+        clear_clicked = c_clear.form_submit_button("Leeren", width="stretch")
+
+    if clear_clicked:
+        st.session_state["ollama_chat_history"] = []
+        st.rerun()
+
+    if send_clicked and prompt.strip():
+        q = prompt.strip()
+        st.session_state["ollama_chat_history"].append({"role": "user", "content": q})
+        with st.sidebar.spinner(f"{model} denkt nach..."):
+            try:
+                answer, used_tables = ask_ollama(q, use_db=use_db)
+                st.session_state["ollama_chat_history"].append(
+                    {"role": "assistant", "content": answer, "tables": used_tables}
+                )
+            except Exception as exc:
+                st.session_state["ollama_chat_history"].append(
+                    {"role": "assistant", "content": f"⚠️ {exc}", "tables": []}
+                )
+        st.rerun()

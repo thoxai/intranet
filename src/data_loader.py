@@ -110,30 +110,7 @@ def load_domain_context() -> Tuple[Optional[pd.DataFrame], Dict[str, str]]:
     ip_path = find_data_file("domains_ip_cache.json")
     ip_map = load_ip_cache(str(ip_path))
 
-    uploaded = st.sidebar.file_uploader(
-        "CSV hochladen / aktualisieren",
-        type=["csv"],
-        key="global_csv_upload",
-    )
-    if uploaded is not None:
-        raw = uploaded.getvalue()
-        digest = hashlib.sha256(raw).hexdigest()
-        if st.session_state.get("last_saved_csv_hash") != digest:
-            try:
-                _save_uploaded_csv(raw)
-                st.session_state["last_saved_csv_hash"] = digest
-                st.sidebar.success("In PostgreSQL & Backup-CSV gespeichert")
-            except Exception as exc:
-                st.sidebar.error(f"Speichern fehlgeschlagen: {exc}")
-
     csv_path = PERSISTED_CSV if PERSISTED_CSV.exists() else find_data_file("domains_data.csv")
-    if csv_path.exists():
-        mtime = csv_path.stat().st_mtime
-        ts = datetime.fromtimestamp(mtime).strftime("%d.%m.%Y %H:%M")
-        st.sidebar.caption(f"Quelle: PostgreSQL · Backup: `data/{csv_path.name}` ({ts})")
-    else:
-        st.sidebar.caption("Quelle: PostgreSQL")
-
     if st.sidebar.button("Neu laden", width="stretch"):
         st.cache_data.clear()
         st.rerun()

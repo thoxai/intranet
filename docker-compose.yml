@@ -9,6 +9,8 @@ services:
     environment:
       - INTRANET_DATA_DIR=/app/data
       - DATABASE_URL=${DATABASE_URL:-}
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434/api/generate}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-mistral}
       # Optional bei aktivem DB-Profil:
       - DB_TYPE=${DB_TYPE:-none}
       - POSTGRES_HOST=${POSTGRES_HOST:-postgres}

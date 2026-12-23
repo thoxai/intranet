@@ -520,7 +520,10 @@ def _esc(val: Any) -> str:
 
 
 def apply_theme() -> None:
+    from src.ollama_chat import render_ollama_sidebar_chat
+
     st.markdown(TEMPLATE_CSS, unsafe_allow_html=True)
+    render_ollama_sidebar_chat()
 
 
 def render_header(title: str, subtitle: str, pills: Optional[List[Tuple[str, Any]]] = None) -> None:

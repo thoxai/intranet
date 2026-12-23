@@ -609,45 +609,5 @@ def build_template_csv() -> bytes:
 
 
 def render_inventar_sidebar() -> pd.DataFrame:
-    """Seitenleisten-Steuerung für die Inventarliste (Import, Vorlage, Neu laden, Löschen)."""
-    st.sidebar.markdown("---")
-    st.sidebar.markdown("**Inventar-CSV verwalten**")
-
-    uploaded = st.sidebar.file_uploader(
-        "Inventar-CSV importieren",
-        type=["csv"],
-        key="inventar_csv_upload",
-        help="Semikolon-getrennte UTF-8-CSV. Bestehende Seriennummern werden aktualisiert, neue ergänzt.",
-    )
-    replace_mode = st.sidebar.checkbox("Bestehendes Inventar ersetzen", value=False, key="inv_replace_mode")
-    if uploaded is not None:
-        raw = uploaded.getvalue()
-        digest = hashlib.sha256(raw).hexdigest() + ("_rep" if replace_mode else "_mrg")
-        if st.session_state.get("last_inventar_csv_hash") != digest:
-            try:
-                touched, total = _import_uploaded_csv(raw, replace=replace_mode)
-                st.session_state["last_inventar_csv_hash"] = digest
-                st.sidebar.success(f"{touched} Zeile(n) importiert (Gesamt: {total}).")
-            except Exception as exc:
-                st.sidebar.error(f"Import fehlgeschlagen: {exc}")
-
-    if INVENTAR_CSV.exists():
-        mtime = INVENTAR_CSV.stat().st_mtime
-        ts = datetime.fromtimestamp(mtime).strftime("%d.%m.%Y %H:%M")
-        st.sidebar.caption(f"Aktiv: `data/{INVENTAR_CSV.name}` (Stand: {ts})")
-    else:
-        st.sidebar.caption("Noch keine `data/inventar_data.csv` gespeichert.")
-
-    st.sidebar.download_button(
-        "Vorlage-CSV herunterladen",
-        data=build_template_csv(),
-        file_name="inventar_vorlage.csv",
-        mime="text/csv",
-        width="stretch",
-    )
-
-    if st.sidebar.button("Neu laden", key="inv_reload_btn", width="stretch"):
-        st.cache_data.clear()
-        st.rerun()
-
+    """Lädt Inventardaten aus PostgreSQL (Backup: data/inventar_data.csv) ohne Upload-Widget in der Sidebar."""
     return load_inventar_df()
