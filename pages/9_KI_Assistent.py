@@ -16,7 +16,7 @@ def main() -> None:
     _, model = get_ollama_config()
     render_header(
         "KI-Assistent",
-        f"Lokale KI ({model} via Ollama) – schreibgeschützter Zugriff nur auf inventar, aufgaben & domains",
+        f"Lokale KI ({model} via Ollama) – schreibgeschützter Zugriff nur auf Inventar, Aufgaben & Domains",
     )
 
     render_ollama_chat_page()

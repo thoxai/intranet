@@ -336,7 +336,7 @@ def render_ollama_chat_page() -> None:
     # Optionen (sofort wirksam, unabhängig vom Formular)
     c_opt, c_clear = st.columns([4.0, 1.0])
     use_db = c_opt.checkbox(
-        "Projekt-DB einbeziehen (nur inventar, aufgaben, domains)",
+        "Projekt-DB einbeziehen (nur Inventar, Aufgaben, Domains)",
         value=False,
         key="ollama_use_db",
     )

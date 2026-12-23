@@ -47,9 +47,11 @@ header[data-testid="stHeader"] {
 }
 
 .block-container {
-    max-width: 1360px;
+    max-width: 1360px !important;
     padding-top: 2.25rem;
-    padding-bottom: 3rem;
+    padding-bottom: 0.75rem;
+    padding-left: 5rem !important;
+    padding-right: 5rem !important;
 }
 
 /* Sidebar + Markenkopf "EVENTUS Intranet" auf gleicher Höhe wie Header-Kasten */
@@ -124,22 +126,33 @@ div[data-testid="stSidebarUserContent"] {
 .tpl-sidebar-footer strong {
     color: var(--navy);
 }
-/* Größeres Chat-Eingabefeld auf gleicher Breite wie Header/Chat-Verlauf */
+/* Größeres Chat-Eingabefeld direkt unter Projekt-DB-Zeile, exakt gleiche Breite wie Header/Chat-Verlauf */
 div[data-testid="stBottom"] {
-    background: var(--bg);
+    position: static !important;
+    background: transparent !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
 }
 div[data-testid="stBottom"] > div {
-    max-width: 1360px;
-    margin: 0 auto;
-    padding-left: 5rem;
-    padding-right: 5rem;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+div[data-testid="stBottomBlockContainer"] {
+    max-width: 1360px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0.25rem 5rem 2rem 5rem !important;
+    box-sizing: border-box !important;
 }
 div[data-testid="stChatInput"] {
     width: 100% !important;
     max-width: 100% !important;
 }
 div[data-testid="stChatInput"] textarea {
-    min-height: 120px !important;
+    min-height: 150px !important;
     color: #000000 !important;
     caret-color: #000000 !important;
 }
