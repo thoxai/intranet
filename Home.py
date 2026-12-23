@@ -154,12 +154,6 @@ def main() -> None:
         show_no_data_hint()
         return
 
-    st.write("")
-    k1, k2, k3 = st.columns(3)
-    k1.metric("Eindeutige Domains", df["domain"].str.lower().nunique())
-    k2.metric("Versions-Warnungen", int(df["_worst"].isin(["warn", "err"]).sum()))
-    k3.metric("IP-Cache Einträge", len(ip_map))
-
 
 if __name__ == "__main__":
     main()
