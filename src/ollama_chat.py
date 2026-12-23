@@ -272,25 +272,62 @@ BOT_FACE_SVG = (
 )
 
 
-def _format_chat_markdown(text: str) -> str:
-    """Escaped HTML sicher und wandelt grundlegendes Markdown (**fett**, *kursiv*, `code`, Überschriften) um."""
-    import html
-
-    escaped = html.escape(text)
-    # Überschriften (### Titel -> fett)
-    escaped = re.sub(r"(?m)^#{1,6}\s+(.+)$", r"<strong>\1</strong>", escaped)
+def _format_inline_markdown(line: str) -> str:
+    """Formatiert Inline-Markdown (bereits HTML-escaped): `code`, **fett**, __fett__, *kursiv*."""
     # Inline-Code `...`
-    escaped = re.sub(
+    s = re.sub(
         r"`([^`\n]+)`",
         r'<code style="background:rgba(15,41,66,0.08);padding:0.08rem 0.3rem;border-radius:4px;font-size:0.88em;">\1</code>',
-        escaped,
+        line,
     )
     # Fett **...** und __...__
-    escaped = re.sub(r"\*\*([^\n]+?)\*\*", r"<strong>\1</strong>", escaped)
-    escaped = re.sub(r"__([^\n]+?)__", r"<strong>\1</strong>", escaped)
-    # Kursiv *...* (keine Aufzählungszeichen am Zeilenanfang)
-    escaped = re.sub(r"(?<!\*)\*([^\s*\n](?:[^\n*]*?[^\s*\n])?)\*(?!\*)", r"<em>\1</em>", escaped)
-    return escaped.replace("\n", "<br>")
+    s = re.sub(r"\*\*([^\n]+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"__([^\n]+?)__", r"<strong>\1</strong>", s)
+    # Kursiv *...* (keine Aufzählungszeichen)
+    s = re.sub(r"(?<!\*)\*([^\s*\n](?:[^\n*]*?[^\s*\n])?)\*(?!\*)", r"<em>\1</em>", s)
+    return s
+
+
+def _format_chat_markdown(text: str) -> str:
+    """Escaped HTML sicher und wandelt Markdown (**fett**, *kursiv*, `code`, Überschriften, Punktelisten) um."""
+    import html
+
+    lines = html.escape(text).splitlines()
+    parts: List[str] = []
+    in_list = False
+
+    def _close_list() -> None:
+        nonlocal in_list
+        if in_list:
+            parts.append("</ul>")
+            in_list = False
+
+    for raw_line in lines:
+        m_bullet = re.match(r"^\s*(?:\*|-|•)\s+(.+)$", raw_line)
+        m_heading = re.match(r"^#{1,6}\s+(.+)$", raw_line)
+        if m_bullet:
+            if not in_list:
+                parts.append('<ul style="margin:0.25rem 0 0.35rem 1.25rem;padding:0;">')
+                in_list = True
+            item_html = _format_inline_markdown(m_bullet.group(1))
+            parts.append(f'<li style="margin:0.15rem 0;">{item_html}</li>')
+        elif m_heading:
+            _close_list()
+            heading_html = _format_inline_markdown(m_heading.group(1))
+            parts.append(f'<div style="font-weight:700;margin:0.3rem 0 0.15rem 0;">{heading_html}</div>')
+        elif not raw_line.strip():
+            _close_list()
+            if parts and parts[-1] != "<br>":
+                parts.append("<br>")
+        else:
+            _close_list()
+            formatted = _format_inline_markdown(raw_line)
+            if parts and not parts[-1].endswith("</ul>") and not parts[-1].endswith("</div>") and parts[-1] != "<br>":
+                parts.append("<br>")
+            parts.append(formatted)
+
+    _close_list()
+    return "".join(parts)
 
 
 def render_chat_message(
@@ -334,6 +371,31 @@ def render_chat_message(
     )
 
 
+def _scroll_chat_to_bottom(msg_count: int) -> None:
+    """Scrollt den Chat-Container automatisch zur neuesten Antwort."""
+    import streamlit.components.v1 as components
+
+    components.html(
+        f"""
+        <script>
+        (function() {{
+            const key = "{msg_count}";
+            function doScroll() {{
+                const anchor = window.parent.document.getElementById("ollama-chat-end");
+                if (anchor) {{
+                    anchor.scrollIntoView({{ behavior: "smooth", block: "end" }});
+                }}
+            }}
+            setTimeout(doScroll, 80);
+            setTimeout(doScroll, 250);
+            void key;
+        }})();
+        </script>
+        """,
+        height=0,
+    )
+
+
 def render_ollama_chat_page() -> None:
     """Rendert den vollwertigen KI-Assistenten (Gemma 3:4b / Mistral via Ollama) auf einer eigenen Unterseite."""
     _, env_model = get_ollama_config()
@@ -357,6 +419,8 @@ def render_ollama_chat_page() -> None:
                     tables=msg.get("tables") or None,
                     model_name=msg.get("model") or None,
                 )
+            st.markdown('<div id="ollama-chat-end" style="height:1px;"></div>', unsafe_allow_html=True)
+        _scroll_chat_to_bottom(len(history))
     else:
         st.markdown(
             '<div class="tpl-card-section" style="text-align:center;padding:2rem 1.2rem;">'
