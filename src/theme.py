@@ -124,9 +124,37 @@ div[data-testid="stSidebarUserContent"] {
 .tpl-sidebar-footer strong {
     color: var(--navy);
 }
-/* Größeres Chat-Eingabefeld auf der KI-Assistent-Seite */
+/* Größeres Chat-Eingabefeld auf gleicher Breite wie Header/Chat-Verlauf */
+div[data-testid="stBottom"] {
+    background: var(--bg);
+}
+div[data-testid="stBottom"] > div {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding-left: 5rem;
+    padding-right: 5rem;
+}
+div[data-testid="stChatInput"] {
+    width: 100% !important;
+    max-width: 100% !important;
+}
 div[data-testid="stChatInput"] textarea {
-    min-height: 76px;
+    min-height: 120px !important;
+    color: #000000 !important;
+    caret-color: #000000 !important;
+}
+div[data-testid="stChatInput"] textarea::placeholder {
+    color: #475569 !important;
+}
+.tpl-text-link {
+    color: #0563c1 !important;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+.tpl-text-link:hover {
+    text-decoration: underline !important;
 }
 
 /* Buttons & Download-Buttons */

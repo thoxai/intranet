@@ -328,6 +328,11 @@ def render_ollama_chat_page() -> None:
             unsafe_allow_html=True,
         )
 
+    if st.query_params.get("chat_clear") == "1":
+        st.session_state["ollama_chat_history"] = []
+        del st.query_params["chat_clear"]
+        st.rerun()
+
     # Optionen (sofort wirksam, unabhängig vom Formular)
     c_opt, c_clear = st.columns([4.0, 1.0])
     use_db = c_opt.checkbox(
@@ -335,9 +340,13 @@ def render_ollama_chat_page() -> None:
         value=False,
         key="ollama_use_db",
     )
-    if c_clear.button("Chat leeren", disabled=not history, width="stretch", key="ollama_clear_btn"):
-        st.session_state["ollama_chat_history"] = []
-        st.rerun()
+    if history:
+        c_clear.markdown(
+            '<div style="text-align:right;padding-top:0.45rem;">'
+            '<a href="?chat_clear=1" target="_self" class="tpl-text-link">Chat leeren</a>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
 
     # Natives Chat-Eingabefeld: Enter = Senden, Shift+Enter = Zeilenumbruch
     prompt = st.chat_input(
